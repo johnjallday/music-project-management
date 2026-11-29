@@ -1,5 +1,36 @@
 # Release notes
 
+## 0.6.0 — Recent Projects guidance and the Music Production name
+
+- The default name of a Home created from this release is **Music Production**
+  (`station_name`, previously "Music Production Home"). The program id stays
+  `music-producer-assistant`. The package carries no migration and renames
+  nothing; an existing Home moves to `0.6.0` only through Ori's reviewed Home
+  package upgrade.
+- The skill gains a **Recent Projects** section and the Portfolio Manager
+  prompt one matching sentence. A record holds ordered catalog entries, the
+  source, the last check and the state Ori derived. Matches are reported as of
+  that check. A complete check with no match means only that no compared entry
+  matched. A stale record keeps its old check and Ori's reason. Anything else
+  is unknown, never empty.
+- A match is to a location in the source's saved list. It proves no opening,
+  edit, progress, priority or authoritative version, and the workflow never
+  says "last worked on". Refresh, Forget and opening are owner actions in Ori.
+- The package stays content-only and needs no REAPER plugin. It contains no
+  reader, service, storage or grant, and Recent Projects is not a project card
+  field. Ori stores the record and asks before a check; a project plugin
+  supplies the observation.
+- No new host feature. The four required features, protocol range, Home
+  `schema_version` and `version`, stages, reflection bounds, both attachments,
+  the four-row profile, the project card words, the Sample Library Manager and
+  every other Home text are byte-identical to `0.5.0`.
+- To stay within the 7,000 and 2,000 byte budgets, existing skill and prompt
+  sentences were condensed. Every boundary phrase the validator checked in
+  `0.5.0` is kept.
+- The validator pins the new name and version, checks the Recent Projects
+  phrases in the skill and the prompt, rejects a project card field for
+  recents, and rejects any mention of the private reader operation.
+
 ## 0.5.0 — Project card words
 
 - The Music Production Home names its own words for Ori's project card

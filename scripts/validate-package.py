@@ -13,10 +13,16 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.5.0"
+PLUGIN_VERSION = "0.6.0"
 MAX_SKILL_BYTES = 7000
 MAX_MANAGER_PROMPT_BYTES = 2000
 HOME_ID = "music-producer-assistant"
+# The default name of a Home created from this release. It is display text; the
+# program id above is the Home's identity.
+HOME_STATION_NAME = "Music Production"
+# The Recent Projects reader is the REAPER plugin's private service operation.
+# This package only interprets the host's record and must never name it.
+RECENTS_OPERATION = "project.recents.read"
 SKILL_ID = "music-project-management"
 HOST_FEATURE = "independent_program_homes_v1"
 HOME_PROFILE_FEATURE = "home_profile_v1"
@@ -232,6 +238,7 @@ def validate_project_card(card: Any) -> None:
         ids.add(field["id"])
         require(field["kind"] in PROJECT_CARD_FIELD_KINDS, f"project_card field kind is not host-known: {field['kind']}")
         profile_text(field["label"], 40, f"project_card field {field['id']} label")
+        require("recent" not in f"{field['id']} {field['label']}".lower(), "Recent Projects is a host record, never an editable project_card field")
 
 
 def validate_resource_attachment(attachment: Any) -> None:
@@ -260,7 +267,7 @@ def validate_home(home: dict[str, Any]) -> None:
     validate_project_card(home["project_card"])
     require(home["schema_version"] == 1 and home["version"] == 1, "Home schema/version must be 1")
     require(home["id"] == HOME_ID and ID_PATTERN.fullmatch(home["id"]), "Home identity is invalid")
-    require(home["station_name"] == "Music Production Home", "Home station name is inconsistent")
+    require(home["station_name"] == HOME_STATION_NAME, "Home station name is inconsistent")
     require(home["suggestion_required_capabilities"] == [], "Home suggestions must not require a project-provider capability")
 
     roles = home["roles"]
@@ -282,6 +289,8 @@ def validate_home(home: dict[str, Any]) -> None:
     # up owner-approved entries, and nothing is applied, run or installed.
     for marker in ("one optional reaper studio", "resource catalog", "not a song", "never counts as one", "counts and freshness", "entries the owner approved", "applied, run or installed"):
         require(marker in prompt, f"Portfolio Manager prompt omits REAPER Studio guidance {marker!r}")
+    for marker in ("recent projects are as of their last check", "a match proves no work", "a missing record is unknown, not empty"):
+        require(marker in prompt, f"Portfolio Manager prompt omits Recent Projects guidance {marker!r}")
     sample_manager = role_by_id["sample_library_manager"]
     require(sample_manager["required"] is False and not sample_manager.get("primary", False), "Sample Library Manager must remain optional and non-primary")
     require(sample_manager.get("capability_id") == "sample-library", "Sample Library Manager must retain the reviewed add-on boundary")
@@ -303,7 +312,7 @@ def validate_home(home: dict[str, Any]) -> None:
     validate_resource_attachment(attachments[1])
 
     serialized = json.dumps(home).lower()
-    for forbidden in ("reaper_live_control", "runtime_provider", "entrypoint", "setup_quest", "command", "filesystem_root"):
+    for forbidden in ("reaper_live_control", "runtime_provider", "entrypoint", "setup_quest", "command", "filesystem_root", RECENTS_OPERATION):
         require(forbidden not in serialized, f"Home declaration contains forbidden project/runtime authority: {forbidden}")
 
 
@@ -357,6 +366,19 @@ def validate_skill(root: Path) -> None:
     for marker in ("one optional reaper studio", "resource catalog", "not a song", "never counts as one",
                    "counts and freshness", "entries the owner approved", "applied, run or installed"):
         require(marker in lowered, f"portable Home skill omits REAPER Studio guidance {marker!r}")
+    # A Recent Projects record is the host's: a match is to a recorded location
+    # at one check, an empty complete check covers only the compared entries,
+    # and anything else is unknown.
+    require("## recent projects" in lowered, "portable Home skill omits the Recent Projects section")
+    for marker in ("ordered catalog entries, source, last check and state", "as of that check", "exactly matched a location",
+                   "source's saved list", "proving no opening, edit, progress, priority or authoritative version",
+                   'never say "last worked on"', "no compared entry matched; others may be listed",
+                   "stale: keep the old check and the host's reason",
+                   "no record, or one unchecked, forgotten, incomplete or over limit: unknown, never empty",
+                   "refresh, forget and opening are owner actions in the host"):
+        require(marker in lowered, f"portable Home skill omits Recent Projects guidance {marker!r}")
+    require(lowered.count("last worked on") == 1, 'portable Home skill may mention "last worked on" only to forbid it')
+    require(RECENTS_OPERATION not in lowered, "portable Home skill must not name the private Recent Projects reader")
     require("producer owns production decisions" not in text.lower(), "portable Home skill assumes a project Producer")
 
 
