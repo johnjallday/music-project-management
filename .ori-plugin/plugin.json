@@ -10,7 +10,8 @@
     "independent_program_homes_v1",
     "home_profile_v1",
     "resource_workspaces_v1",
-    "project_card_words_v1"
+    "project_card_words_v1",
+    "home_creation_name_v1"
   ],
   "capabilities": [],
   "services": [],
@@ -20,7 +21,8 @@
       "schema_version": 1,
       "version": 1,
       "id": "music-producer-assistant",
-      "station_name": "Music Production",
+      "station_name": "Music Production Home",
+      "default_home_name": "Music Production",
       "station_description": "A Home for portfolio coordination, separately linked music projects, reviewed learnings, and optional music-production add-ons.",
       "default_primary_name": "Portfolio Manager",
       "hire_title": "Staff your music production Home",

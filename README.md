@@ -5,12 +5,14 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.6.0` makes **Music Production** the default name
-> of a new Home (the program id is unchanged and the package renames nothing)
-> and tells the Portfolio Manager how to read a Recent Projects record when Ori
-> supplies one. It requires the same four host features as `0.5.0`; on an Ori
-> version without that record, the guidance reports recents as unknown.
-> Version `0.5.0` supplies the Home's words for Ori's project card and roster ("Song", "Songs and assistants", tracks/BPM/length)
+> **Compatibility:** version `0.6.0` proposes **Music Production** as the name of
+> a newly created Home and tells the Portfolio Manager how to read a Recent
+> Projects record when Ori supplies one. It requires a fifth Ori host feature,
+> `home_creation_name_v1`, so it needs the first Ori release with
+> `home_creation_name_v1`; an older Ori keeps using `0.5.0`. The program id and
+> the station name "Music Production Home" are unchanged, and the package
+> renames no existing Home. Version `0.5.0` supplies the Home's words for Ori's
+> project card and roster ("Song", "Songs and assistants", tracks/BPM/length)
 > and the Key, Reference tracks and Mix notes card fields. It requires a fourth
 > Ori host feature, `project_card_words_v1`, so it needs the first Ori release
 > with `project_card_words_v1`; an older Ori rejects `0.5.0` and keeps using
@@ -123,15 +125,16 @@ DAW integration.
 
 Use Ori's normal plugin review flow with this repository or a separately
 verified release. The installed Ori version must advertise
-`independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1` and
-`project_card_words_v1`; older versions reject this package rather than partially registering it.
+`independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
+`project_card_words_v1` and `home_creation_name_v1`; older versions reject this
+package rather than partially registering it.
 
 Installation and setup are separate reviewed actions:
 
 1. Review and install the plugin package.
 2. Enable the plugin if it is disabled.
-3. Open **Create Group**, select **Music Production**, and review the Home
-   details and team.
+3. Open **Create Group**, select **Music Production Home**, and review the Home
+   details and team. The proposed name of the new Home is "Music Production".
 4. Create or reuse the exact reviewed Home.
 5. Fill the Portfolio Manager role separately, reviewing its packaged skill and
    model readiness.
@@ -167,7 +170,7 @@ Run the repository-local, non-installing validator:
 python3 scripts/validate-package.py
 ```
 
-It checks manifest identity and versions, the four required Ori host features,
+It checks manifest identity and versions, the five required Ori host features,
 the closed Home, Home profile, project card and attachment declarations (the
 REAPER Song project team, then the REAPER Studio resource workspace), the
 canonical skill path and frontmatter, the guidance phrases and byte budgets,

@@ -17,9 +17,11 @@ PLUGIN_VERSION = "0.6.0"
 MAX_SKILL_BYTES = 7000
 MAX_MANAGER_PROMPT_BYTES = 2000
 HOME_ID = "music-producer-assistant"
-# The default name of a Home created from this release. It is display text; the
-# program id above is the Home's identity.
-HOME_STATION_NAME = "Music Production"
+# Ori's reviewed Home upgrade compares station_name and refuses a change, so an
+# existing Home could not move to this package. The name proposed for a newly
+# created Home is the separate, host-gated display text default_home_name.
+HOME_STATION_NAME = "Music Production Home"
+HOME_DEFAULT_NAME = "Music Production"
 # The Recent Projects reader is the REAPER plugin's private service operation.
 # This package only interprets the host's record and must never name it.
 RECENTS_OPERATION = "project.recents.read"
@@ -28,7 +30,11 @@ HOST_FEATURE = "independent_program_homes_v1"
 HOME_PROFILE_FEATURE = "home_profile_v1"
 RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
-REQUIRED_HOST_FEATURES = (HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE)
+HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
+REQUIRED_HOST_FEATURES = (
+    HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
+    HOME_CREATION_NAME_FEATURE,
+)
 # The project card words reproduce Ori's song card wording exactly; only the
 # plugin fields may vary within the host's rules.
 PROJECT_CARD_WORDS = {
@@ -259,8 +265,11 @@ def validate_home(home: dict[str, Any]) -> None:
         "suggestion_required_capabilities", "roles", "stages", "reflection",
         "allowed_project_attachments",
     }
-    allowed = required | {"home_profile", "project_card"}
+    allowed = required | {"home_profile", "project_card", "default_home_name"}
     require_keys(home, required, allowed, "assistant program Home")
+    require("default_home_name" in home, "this release must declare the default name of a new Home")
+    profile_text(home["default_home_name"], 60, "Home default_home_name")
+    require(home["default_home_name"] == HOME_DEFAULT_NAME, f"Home default_home_name must be {HOME_DEFAULT_NAME!r}")
     require("home_profile" in home, "this release must declare the Home profile")
     validate_home_profile(home["home_profile"])
     require("project_card" in home, "this release must declare the project card words")
@@ -323,7 +332,7 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace and project card words host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words and Home creation name host features, in that order")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")
