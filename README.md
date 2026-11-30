@@ -8,8 +8,8 @@ execution.
 > **Compatibility:** version `0.6.0` proposes **Music Production** as the name of
 > a newly created Home and tells the Portfolio Manager how to read a Recent
 > Projects record when Ori supplies one. It requires a fifth Ori host feature,
-> `home_creation_name_v1`, so it needs the first Ori release with
-> `home_creation_name_v1`; an older Ori keeps using `0.5.0`. The program id and
+> `home_creation_name_v1`, so it needs Ori `v0.0.137` or later; an older Ori
+> keeps using `0.5.0`. The program id and
 > the station name "Music Production Home" are unchanged, and the package
 > renames no existing Home. Version `0.5.0` supplies the Home's words for Ori's
 > project card and roster ("Song", "Songs and assistants", tracks/BPM/length)

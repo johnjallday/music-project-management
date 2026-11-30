@@ -8,9 +8,9 @@
   The package carries no migration and renames nothing.
 - Requires the Ori host feature `home_creation_name_v1` in addition to
   `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`
-  and `project_card_words_v1`, so this release needs the first Ori release with
-  `home_creation_name_v1`. An older Ori keeps using `0.5.0`. The feature gates
-  only the added field; it grants nothing and is not a Recent Projects feature.
+  and `project_card_words_v1`, so this release needs Ori `v0.0.137` or later. An
+  older Ori keeps using `0.5.0`. The feature gates only the added field; it
+  grants nothing and is not a Recent Projects feature.
 - An existing Music Production Home moves to `0.6.0` only through Ori's reviewed
   Home package upgrade.
 - The skill gains a **Recent Projects** section and the Portfolio Manager
