@@ -5,7 +5,13 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.5.0` supplies the Home's words for Ori's
+> **Compatibility:** version `0.6.0` proposes **Music Production** as the name of
+> a newly created Home and tells the Portfolio Manager how to read a Recent
+> Projects record when Ori supplies one. It requires a fifth Ori host feature,
+> `home_creation_name_v1`, so it needs Ori `v0.0.137` or later; an older Ori
+> keeps using `0.5.0`. The program id and
+> the station name "Music Production Home" are unchanged, and the package
+> renames no existing Home. Version `0.5.0` supplies the Home's words for Ori's
 > project card and roster ("Song", "Songs and assistants", tracks/BPM/length)
 > and the Key, Reference tracks and Mix notes card fields. It requires a fourth
 > Ori host feature, `project_card_words_v1`, so it needs the first Ori release
@@ -20,8 +26,8 @@ execution.
 > (`home_profile_v1`); an Ori version without `home_profile_v1` keeps `0.1.1`.
 > An existing Music Production Home moves to a newer package only through
 > Ori's reviewed Home package upgrade. The project-library, studio-session,
-> studio-profile, arrangement and resource-catalog features are implemented by
-> the host; this package does not implement them.
+> studio-profile, arrangement, resource-catalog and Recent Projects features are
+> implemented by the host; this package does not implement them.
 
 ## What it does
 
@@ -83,6 +89,27 @@ nothing but counts and freshness, and lets a song's assistant look up entries
 from approved sources. Nothing in the catalog is applied, run or installed,
 and the package itself never reads a REAPER folder.
 
+### Recent Projects
+
+When Ori holds a Recent Projects record for the Home, the packaged skill says
+how to read it: catalog entries in the order of the source's saved list, the
+source, the last check and the state Ori derived. Ori owns the record, the
+consent, the refresh and Forget; a project plugin supplies the observation.
+This package contains no reader, no storage and no field for it, and it needs
+no REAPER plugin.
+
+| State | What the workflow says |
+| --- | --- |
+| Matches | As of the last check, these entries exactly matched locations in the source's saved list |
+| Complete, no match | No compared entry matched; the list may name other projects |
+| Stale | The same claim with the old check and Ori's reason |
+| No record, unchecked, forgotten, incomplete or over limit | Unknown, never empty |
+
+A match is to a recorded location. It does not show that a project was opened,
+edited or saved, and it sets no priority, progress or authoritative version, so
+the workflow never says "last worked on". Opening a project is a separate owner
+action in the host.
+
 ## Use as a portable skill
 
 Add this repository using your agent harness's supported skill installation
@@ -98,15 +125,16 @@ DAW integration.
 
 Use Ori's normal plugin review flow with this repository or a separately
 verified release. The installed Ori version must advertise
-`independent_program_homes_v1`, `home_profile_v1` and `resource_workspaces_v1`;
-older versions reject this package rather than partially registering it.
+`independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
+`project_card_words_v1` and `home_creation_name_v1`; older versions reject this
+package rather than partially registering it.
 
 Installation and setup are separate reviewed actions:
 
 1. Review and install the plugin package.
 2. Enable the plugin if it is disabled.
 3. Open **Create Group**, select **Music Production Home**, and review the Home
-   details and team.
+   details and team. The proposed name of the new Home is "Music Production".
 4. Create or reuse the exact reviewed Home.
 5. Fill the Portfolio Manager role separately, reviewing its packaged skill and
    model readiness.
@@ -142,11 +170,11 @@ Run the repository-local, non-installing validator:
 python3 scripts/validate-package.py
 ```
 
-It checks manifest identity and versions, the three required Ori host features,
-the closed Home, Home profile and attachment declarations (the REAPER Song
-project team, then the REAPER Studio resource workspace), the canonical skill
-path and frontmatter, path containment, and the absence of project/runtime
-components.
+It checks manifest identity and versions, the five required Ori host features,
+the closed Home, Home profile, project card and attachment declarations (the
+REAPER Song project team, then the REAPER Studio resource workspace), the
+canonical skill path and frontmatter, the guidance phrases and byte budgets,
+path containment, and the absence of project/runtime components.
 It does not install the package or access user state.
 
 ## Review scenarios
@@ -168,6 +196,12 @@ When changing the package, check that it handles these cases honestly:
 11. A Home with a REAPER Studio: leaves it out of song counts, sessions and
     handoffs, and treats catalog entries as data seen at inspection that
     nothing applies, runs or installs.
+12. A Recent Projects record with matches: reports them as of the last check and
+    never as "last worked on", a priority or the authoritative version.
+13. A complete check with no match: says no compared entry matched, not that
+    nothing is recent or that the source's list is empty.
+14. A stale, missing, forgotten, incomplete or over-limit record: keeps the old
+    check with the host's reason, or says unknown; never empty.
 
 These are behavioral review cases, not a claim that model-backed or live DAW
 tests have run.

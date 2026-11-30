@@ -53,13 +53,14 @@ python3 scripts/validate-package.py
 ```
 
 It is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the two required host features, the Home identity
-(`music-producer-assistant`, the station name, exactly two roles, the stages,
-the reflection bounds, the one REAPER attachment and the four-row
-`home_profile`), the skill's frontmatter and boundary phrases, path containment
-and the absence of runtime components. When a change needs a new value, change
-the validator in the same commit; a validator that no longer matches the
-manifests is a red CI on every push to `main` and every pull request.
+(`PLUGIN_VERSION`), the five required host features, the Home identity
+(`music-producer-assistant`, the station name, the default name of a new Home,
+exactly two roles, the stages, the reflection bounds, the two REAPER
+attachments, the four-row `home_profile` and the `project_card` words), the
+skill's frontmatter, boundary phrases and byte budgets, path containment and
+the absence of runtime components. When a change needs a new value, change the
+validator in the same commit; a validator that no longer matches the manifests
+is a red CI on every push to `main` and every pull request.
 
 ## Versions
 
@@ -101,13 +102,15 @@ owner once the release exists, in Ori, never from here.
 
 - `requires_host_features` in `.ori-plugin/plugin.json` must list features
   that exist as constants in Ori's `internal/plugin/surface_descriptor.go`.
-  Today: `independent_program_homes_v1` and `home_profile_v1`. A new feature
-  is an Ori change first; this package may require it only once an Ori
-  release advertises it, and the README compatibility note names that Ori
-  version.
+  Today: `independent_program_homes_v1`, `home_profile_v1`,
+  `resource_workspaces_v1`, `project_card_words_v1` and, from `0.6.0`,
+  `home_creation_name_v1`. A new feature is an Ori change first; this package
+  may require it only once an Ori release advertises it, and the README
+  compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
 - `allowed_project_attachments` names exactly the REAPER plugin's
-  `reaper-song` blueprint and `reaper-song-team` v1. Changing it changes the
+  `reaper-song` blueprint with `reaper-song-team` v1, then its `reaper-studio`
+  resource blueprint with `reaper-studio-team` v1. Changing it changes the
   REAPER contract too.
 - The skill text keeps its boundary phrases (catalog-only, exact link,
   declared role, goal or recap) because the validator and Ori's harness specs

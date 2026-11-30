@@ -1,5 +1,43 @@
 # Release notes
 
+## 0.6.0 — Recent Projects guidance and the Music Production name
+
+- A newly created Home is proposed the name **Music Production** through one
+  added display-only Home field, `default_home_name`. The program id stays
+  `music-producer-assistant` and `station_name` stays "Music Production Home".
+  The package carries no migration and renames nothing.
+- Requires the Ori host feature `home_creation_name_v1` in addition to
+  `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`
+  and `project_card_words_v1`, so this release needs Ori `v0.0.137` or later. An
+  older Ori keeps using `0.5.0`. The feature gates only the added field; it
+  grants nothing and is not a Recent Projects feature.
+- An existing Music Production Home moves to `0.6.0` only through Ori's reviewed
+  Home package upgrade.
+- The skill gains a **Recent Projects** section and the Portfolio Manager
+  prompt one matching sentence. A record holds ordered catalog entries, the
+  source, the last check and the state Ori derived. Matches are reported as of
+  that check. A complete check with no match means only that no compared entry
+  matched. A stale record keeps its old check and Ori's reason. Anything else
+  is unknown, never empty.
+- A match is to a location in the source's saved list. It proves no opening,
+  edit, progress, priority or authoritative version, and the workflow never
+  says "last worked on". Refresh, Forget and opening are owner actions in Ori.
+- The package stays content-only and needs no REAPER plugin. It contains no
+  reader, service, storage or grant, and Recent Projects is not a project card
+  field. Ori stores the record and asks before a check; a project plugin
+  supplies the observation.
+- Nothing else in the Home changes. The protocol range, Home `schema_version`
+  and `version`, station name, stages, reflection bounds, both attachments,
+  the four-row profile, the project card words, the Sample Library Manager and
+  every other Home text are byte-identical to `0.5.0`.
+- To stay within the 7,000 and 2,000 byte budgets, existing skill and prompt
+  sentences were condensed. Every boundary phrase the validator checked in
+  `0.5.0` is kept.
+- The validator pins the fifth host feature, the added field, the unchanged
+  station name and the version, checks the Recent Projects
+  phrases in the skill and the prompt, rejects a project card field for
+  recents, and rejects any mention of the private reader operation.
+
 ## 0.5.0 — Project card words
 
 - The Music Production Home names its own words for Ori's project card
