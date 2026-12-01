@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "music-project-management",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "protocol": {
     "min": 1,
     "max": 1
@@ -11,7 +11,8 @@
     "home_profile_v1",
     "resource_workspaces_v1",
     "project_card_words_v1",
-    "home_creation_name_v1"
+    "home_creation_name_v1",
+    "home_sheet_v1"
   ],
   "capabilities": [],
   "services": [],
@@ -157,6 +158,62 @@
             "id": "mix_notes",
             "label": "Mix notes",
             "kind": "text"
+          }
+        ]
+      },
+      "project_sheet": {
+        "schema_version": 1,
+        "columns": [
+          {
+            "id": "tempo_bpm",
+            "type": "number",
+            "limits": {
+              "min": 1,
+              "max": 960
+            },
+            "consent_group": "details"
+          },
+          {
+            "id": "tempo_varies",
+            "type": "flag",
+            "consent_group": "details"
+          },
+          {
+            "id": "length_seconds",
+            "type": "number",
+            "limits": {
+              "min": 0,
+              "max": 360000
+            },
+            "consent_group": "details"
+          },
+          {
+            "id": "track_count",
+            "type": "integer",
+            "limits": {
+              "min": 0,
+              "max": 10000
+            },
+            "consent_group": "details"
+          },
+          {
+            "id": "track_names",
+            "type": "text_list",
+            "limits": {
+              "max_items": 128,
+              "max_chars": 80
+            },
+            "consent_group": "names"
+          },
+          {
+            "id": "markers",
+            "type": "timed_text_list",
+            "limits": {
+              "max_items": 128,
+              "max_chars": 80,
+              "max_seconds": 360000
+            },
+            "consent_group": "names"
           }
         ]
       }
