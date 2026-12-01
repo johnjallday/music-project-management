@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.6.0"
+PLUGIN_VERSION = "0.7.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -33,9 +33,10 @@ HOME_PROFILE_FEATURE = "home_profile_v1"
 RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
+HOME_SHEET_FEATURE = "home_sheet_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
-    HOME_CREATION_NAME_FEATURE,
+    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE,
 )
 # The project card words reproduce Ori's song card wording exactly; only the
 # plugin fields may vary within the host's rules.
@@ -52,6 +53,20 @@ PROJECT_CARD_FACTS = [
 PROJECT_CARD_FACT_KINDS = ("tempo", "length", "track_count")
 PROJECT_CARD_FIELD_KINDS = ("text", "list")
 PROJECT_CARD_MAX_FIELDS = 8
+# The columns of the Home's sheet, in declaration order. Ori maps each ID to a
+# saved fact and a project plugin fills it; this package only declares them, so
+# a column, a limit or a consent group changes here and in both of those.
+PROJECT_SHEET = {
+    "schema_version": 1,
+    "columns": [
+        {"id": "tempo_bpm", "type": "number", "limits": {"min": 1, "max": 960}, "consent_group": "details"},
+        {"id": "tempo_varies", "type": "flag", "consent_group": "details"},
+        {"id": "length_seconds", "type": "number", "limits": {"min": 0, "max": 360000}, "consent_group": "details"},
+        {"id": "track_count", "type": "integer", "limits": {"min": 0, "max": 10000}, "consent_group": "details"},
+        {"id": "track_names", "type": "text_list", "limits": {"max_items": 128, "max_chars": 80}, "consent_group": "names"},
+        {"id": "markers", "type": "timed_text_list", "limits": {"max_items": 128, "max_chars": 80, "max_seconds": 360000}, "consent_group": "names"},
+    ],
+}
 # The two attachments the Home allows, in declaration order. The REAPER song
 # team is a project; the REAPER Studio team is a resource workspace that holds
 # the catalog of templates, scripts and audio plugins. Both are words only.
@@ -249,6 +264,19 @@ def validate_project_card(card: Any) -> None:
         require("recent" not in f"{field['id']} {field['label']}".lower(), "Recent Projects is a host record, never an editable project_card field")
 
 
+def validate_project_sheet(sheet: Any) -> None:
+    """The closed project_sheet section: six columns, with the types, limits and consent groups Ori saves."""
+    require(isinstance(sheet, dict), "project_sheet must be an object")
+    keys = {"schema_version", "columns"}
+    require_keys(sheet, keys, keys, "project_sheet")
+    require(isinstance(sheet["columns"], list), "project_sheet columns must be a list")
+    for column in sheet["columns"]:
+        require(isinstance(column, dict), "project_sheet columns must be objects")
+        require_keys(column, {"id", "type", "consent_group"}, {"id", "type", "limits", "consent_group"}, f"project_sheet column {column.get('id')}")
+    # Serialized, so that 1 and 1.0, or 1 and true, are not the same value.
+    require(json.dumps(sheet, sort_keys=True) == json.dumps(PROJECT_SHEET, sort_keys=True), "project_sheet must be exactly the six reviewed columns, in order")
+
+
 def validate_resource_attachment(attachment: Any) -> None:
     """The one REAPER Studio entry: a resource workspace declared by words only."""
     require(isinstance(attachment, dict), "Home resource attachment must be an object")
@@ -267,7 +295,7 @@ def validate_home(home: dict[str, Any]) -> None:
         "suggestion_required_capabilities", "roles", "stages", "reflection",
         "allowed_project_attachments",
     }
-    allowed = required | {"home_profile", "project_card", "default_home_name"}
+    allowed = required | {"home_profile", "project_card", "project_sheet", "default_home_name"}
     require_keys(home, required, allowed, "assistant program Home")
     require("default_home_name" in home, "this release must declare the default name of a new Home")
     profile_text(home["default_home_name"], 60, "Home default_home_name")
@@ -276,6 +304,8 @@ def validate_home(home: dict[str, Any]) -> None:
     validate_home_profile(home["home_profile"])
     require("project_card" in home, "this release must declare the project card words")
     validate_project_card(home["project_card"])
+    require("project_sheet" in home, "this release must declare the sheet")
+    validate_project_sheet(home["project_sheet"])
     require(home["schema_version"] == 1 and home["version"] == 1, "Home schema/version must be 1")
     require(home["id"] == HOME_ID and ID_PATTERN.fullmatch(home["id"]), "Home identity is invalid")
     require(home["station_name"] == HOME_STATION_NAME, "Home station name is inconsistent")
@@ -334,7 +364,7 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words and Home creation name host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name and Home sheet host features, in that order")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")

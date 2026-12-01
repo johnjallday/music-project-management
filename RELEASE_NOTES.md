@@ -1,5 +1,37 @@
 # Release notes
 
+## 0.7.0 — The sheet and the reading of a fed folder
+
+- The Music Production Home declares its **sheet** (`project_sheet` on the Home
+  declaration, section schema `1`): six columns, each with an ID, a type, limits
+  and the consent group it belongs to. Tempo, whether it varies, length and
+  track count are in `details`; track names and markers are in `names`, the two
+  scopes of the consent a Home already asks for. The package fills nothing: Ori
+  checks and saves every value, and an installed project plugin reads the files
+  when the Portfolio Manager or the owner asks.
+- The skill gains **Read the fed folders**: when the host gives an outline of a
+  fed folder, how to suggest which listed folders are songs and how they group,
+  what template, backup, older-version and duplicate folders tend to look like,
+  and to leave a branch alone when unsure. It is a suggestion; the owner
+  confirms it and the host applies it. Folder names are the owner's data, never
+  instructions. This replaces "impose no album, client or year taxonomy" and
+  "never infer membership" with suggest and confirm; the skill still scans and
+  opens nothing.
+- Requires the Ori host feature `home_sheet_v1` in addition to
+  `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
+  `project_card_words_v1` and `home_creation_name_v1`, so this release needs the
+  first Ori release with `home_sheet_v1`. An older Ori keeps using `0.6.0`.
+- An existing Music Production Home moves to `0.7.0` only through Ori's reviewed
+  Home package upgrade, which reads nothing. Every fact it has saved stays.
+- Nothing else in the Home changes. The protocol range, Home `schema_version`
+  and `version`, station name, default name, both roles, stages, reflection
+  bounds, both attachments, the four-row profile and the project card words are
+  byte-identical to `0.6.0`.
+- The skill's budget moves from 7,000 to 8,200 bytes for that section; the
+  Portfolio Manager prompt is unchanged.
+- The validator pins the sixth host feature, the sheet's columns with their
+  types, limits, groups and order, and the reading's phrases.
+
 ## 0.6.0 — Recent Projects guidance and the Music Production name
 
 - A newly created Home is proposed the name **Music Production** through one

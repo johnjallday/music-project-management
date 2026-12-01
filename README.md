@@ -5,8 +5,13 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.6.0` proposes **Music Production** as the name of
-> a newly created Home and tells the Portfolio Manager how to read a Recent
+> **Compatibility:** version `0.7.0` declares the Home's sheet (tempo, length,
+> track count and names as columns a project plugin can fill in) and tells the
+> Portfolio Manager how to suggest which folders are songs. It requires a sixth
+> Ori host feature, `home_sheet_v1`, so it needs the first Ori release with
+> `home_sheet_v1`; an older Ori keeps using `0.6.0`. Version `0.6.0` proposes
+> **Music Production** as the name of a newly created Home and tells the
+> Portfolio Manager how to read a Recent
 > Projects record when Ori supplies one. It requires a fifth Ori host feature,
 > `home_creation_name_v1`, so it needs Ori `v0.0.137` or later; an older Ori
 > keeps using `0.5.0`. The program id and
@@ -89,6 +94,16 @@ nothing but counts and freshness, and lets a song's assistant look up entries
 from approved sources. Nothing in the catalog is applied, run or installed,
 and the package itself never reads a REAPER folder.
 
+### The sheet
+
+The Home declaration carries a `project_sheet` section: the columns of the Home's
+songs, as IDs with a type, limits and a consent group. `details` covers tempo,
+whether it varies, length and track count; `names` covers track names and
+markers. That is all the package says about it. Ori lists the folders, asks the
+owner's consent, resolves the files, and checks and saves each value; an
+installed project plugin reads them when the Portfolio Manager or the owner asks.
+The package itself opens and stores nothing.
+
 ### Recent Projects
 
 When Ori holds a Recent Projects record for the Home, the packaged skill says
@@ -126,8 +141,8 @@ DAW integration.
 Use Ori's normal plugin review flow with this repository or a separately
 verified release. The installed Ori version must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
-`project_card_words_v1` and `home_creation_name_v1`; older versions reject this
-package rather than partially registering it.
+`project_card_words_v1`, `home_creation_name_v1` and `home_sheet_v1`; older
+versions reject this package rather than partially registering it.
 
 Installation and setup are separate reviewed actions:
 
