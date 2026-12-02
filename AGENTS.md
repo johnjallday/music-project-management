@@ -27,15 +27,16 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/` and
 
 ## Checkouts and worktrees
 
-- Main checkout: `/Users/jjdev/Projects/music-project-management`, kept on
-  `main`. Use it to read and to `git fetch`; never commit there.
+- Main checkout: `/Users/jjdev/Projects/ori/plugins/music-project-management`,
+  beside the REAPER plugin's checkout and still its own repository. It is kept
+  on `main`. Use it to read and to `git fetch`; never commit there.
 - Work happens in its own worktree under
-  `/Users/jjdev/Projects/music-project-management-worktrees/<name>`, on a
-  branch cut from `origin/main`:
+  `/Users/jjdev/Projects/ori/plugins/music-project-management-worktrees/<name>`,
+  on a branch cut from `origin/main`:
 
   ```bash
-  git -C /Users/jjdev/Projects/music-project-management fetch origin
-  git -C /Users/jjdev/Projects/music-project-management worktree add \
+  git -C /Users/jjdev/Projects/ori/plugins/music-project-management fetch origin
+  git -C /Users/jjdev/Projects/ori/plugins/music-project-management worktree add \
     ../music-project-management-worktrees/<name> -b <type>/<name> origin/main
   ```
 
