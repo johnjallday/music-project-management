@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.7.0"
+PLUGIN_VERSION = "0.8.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -34,10 +34,28 @@ RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
 HOME_SHEET_FEATURE = "home_sheet_v1"
+# The dashboard is a declared file tree, which Ori draws on the Home's Files
+# tab; it needs only this feature, not plugin_dashboard_v1 (a page).
+DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
-    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE,
+    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE,
 )
+# The tree's columns and opening sort (Ori's docs/plugin-dashboards.md, "A
+# declared file tree"). tempo_varies is written inside Tempo by Ori and the
+# names-group columns can never be named, so neither appears here. The package
+# ships no page and no code for it.
+DASHBOARD = {
+    "file_tree": {
+        "columns": [
+            {"id": "last_saved", "label": "Last saved"},
+            {"id": "tempo_bpm", "label": "Tempo"},
+            {"id": "length_seconds", "label": "Length"},
+            {"id": "track_count", "label": "Tracks"},
+        ],
+        "sort": {"column": "last_saved", "direction": "desc"},
+    }
+}
 # The project card words reproduce Ori's song card wording exactly; only the
 # plugin fields may vary within the host's rules.
 PROJECT_CARD_WORDS = {
@@ -358,13 +376,14 @@ def validate_home(home: dict[str, Any]) -> None:
 
 
 def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> None:
-    required = {"schema_version", "name", "version", "protocol", "requires_host_features", "capabilities", "services", "blueprints", "assistant_program_homes"}
+    required = {"schema_version", "name", "version", "protocol", "requires_host_features", "dashboard", "capabilities", "services", "blueprints", "assistant_program_homes"}
     require_keys(manifest, required, required, "Ori plugin manifest")
     require(manifest["schema_version"] == 1, "Ori contribution schema must be 1")
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name and Home sheet host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet and dashboard tree host features, in that order")
+    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the declared file tree (Last saved, Tempo, Length, Tracks; newest save first) with no page, data groups, hosts, keys or operations")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")

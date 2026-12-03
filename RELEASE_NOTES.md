@@ -1,5 +1,28 @@
 # Release notes
 
+## 0.8.0 — The Home opens on its song tree
+
+- The package declares its dashboard as a **file tree** (`dashboard.file_tree`):
+  Ori adds the columns **Last saved**, **Tempo**, **Length** and **Tracks** to
+  the Files tab on the Music Production Home, on the rows Files already marks
+  as songs, opens the tree sorted by the newest save, and opens the Home on
+  that tab. Tempo, Length and Tracks are the Home sheet's `tempo_bpm`,
+  `length_seconds` and `track_count`, shown only while the Home's song details
+  are on; Ori writes `tempo_varies` inside Tempo ("92, varies"). Ori draws the
+  tree with its own Files view: the package ships no page and no code for it,
+  and nothing about the person's folders is sent to it.
+- Requires the Ori host feature `plugin_dashboard_tree_v1` in addition to
+  `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
+  `project_card_words_v1`, `home_creation_name_v1` and `home_sheet_v1`, so this
+  release needs the first Ori release with `plugin_dashboard_tree_v1`. An older
+  Ori keeps using `0.7.0`.
+- An existing Music Production Home moves to `0.8.0` only through Ori's
+  reviewed Home package upgrade, which reads nothing and lists the new columns.
+  Every fact it has saved stays.
+- Nothing else changes. The Home declaration (sheet included), the skill, the
+  protocol range, both roles, the attachments, the profile and the project card
+  words are byte-identical to `0.7.0`.
+
 ## 0.7.0 — The sheet and the reading of a fed folder
 
 - The Music Production Home declares its **sheet** (`project_sheet` on the Home
