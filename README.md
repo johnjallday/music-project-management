@@ -5,7 +5,13 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.7.0` declares the Home's sheet (tempo, length,
+> **Compatibility:** version `0.8.0` declares the Home's song tree: Ori adds
+> the columns Last saved, Tempo, Length and Tracks to the Files tab on the
+> Music Production Home and opens the Home on that tab. Ori draws it; the
+> package ships no page and no code for it. It requires a seventh Ori host
+> feature, `plugin_dashboard_tree_v1`, so it needs the first Ori release with
+> `plugin_dashboard_tree_v1`; an older Ori keeps using `0.7.0`. Version
+> `0.7.0` declares the Home's sheet (tempo, length,
 > track count and names as columns a project plugin can fill in) and tells the
 > Portfolio Manager how to suggest which folders are songs. It requires a sixth
 > Ori host feature, `home_sheet_v1`, so it needs the first Ori release with
