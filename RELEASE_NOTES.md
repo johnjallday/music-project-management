@@ -1,5 +1,29 @@
 # Release notes
 
+## 0.9.0 — Songs have tags
+
+- The project card declares a fourth field after Key, Reference tracks and Mix
+  notes: `{"id": "tags", "label": "Tags", "kind": "tags"}`. A song holds up to
+  eight tags of at most 32 characters each, in the owner's own words (hiphop,
+  beat, melodic). Ori offers the tags the Home already uses, adds or removes a
+  tag on a song from its panel or on many ticked songs at once, shows them as
+  #chips, and groups the Songs list by tag (a song under each of its tags, "No
+  tags" last). Two spellings that differ only in capitals, a leading # or
+  spaces are one tag. Only the owner tags a song: Ori refuses tags in any
+  assistant's suggestion.
+- Requires the Ori host feature `project_card_tags_field_v1` in addition to
+  `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
+  `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1` and
+  `plugin_dashboard_tree_v1`, so this release needs the first Ori release with
+  `project_card_tags_field_v1`. An older Ori keeps using `0.8.0`.
+- An existing Music Production Home moves to `0.9.0` only through Ori's
+  reviewed Home package upgrade, which says it adds the field Tags to each
+  song. Every song keeps its Key, Reference tracks and Mix notes.
+- Nothing else changes. The rest of the Home declaration (the card's words and
+  facts, the sheet, both roles and their prompts, the attachments and the
+  profile), the dashboard tree, the skill and the protocol range are
+  byte-identical to `0.8.0`.
+
 ## 0.8.0 — The Home opens on its song tree
 
 - The package declares its dashboard as a **file tree** (`dashboard.file_tree`):

@@ -5,7 +5,14 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.8.0` declares the Home's song tree: Ori adds
+> **Compatibility:** version `0.9.0` gives each song **Tags**: up to eight short
+> words in the owner's own terms (hiphop, beat, melodic), declared as a fourth
+> card field of kind `tags`. Ori offers the tags a Home already uses, adds or
+> removes one on many songs at once and groups the Songs list by them; only the
+> owner tags a song, never an assistant. It requires an eighth Ori host
+> feature, `project_card_tags_field_v1`, so it needs the first Ori release with
+> `project_card_tags_field_v1`; an older Ori keeps using `0.8.0`.
+> Version `0.8.0` declares the Home's song tree: Ori adds
 > the columns Last saved, Tempo, Length and Tracks to the Files tab on the
 > Music Production Home and opens the Home on that tab. Ori draws it; the
 > package ships no page and no code for it. It requires a seventh Ori host
@@ -147,8 +154,9 @@ DAW integration.
 Use Ori's normal plugin review flow with this repository or a separately
 verified release. The installed Ori version must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
-`project_card_words_v1`, `home_creation_name_v1` and `home_sheet_v1`; older
-versions reject this package rather than partially registering it.
+`project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
+`plugin_dashboard_tree_v1` and `project_card_tags_field_v1`; older versions
+reject this package rather than partially registering it.
 
 Installation and setup are separate reviewed actions:
 
