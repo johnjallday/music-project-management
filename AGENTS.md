@@ -59,12 +59,13 @@ python3 scripts/validate-package.py
 ```
 
 It is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the seven required host features, the `dashboard` file
+(`PLUGIN_VERSION`), the eight required host features, the `dashboard` file
 tree, the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Home,
 exactly two roles, the stages, the reflection bounds, the two REAPER
-attachments, the four-row `home_profile`, the `project_card` words and the
-`project_sheet` columns), the skill's frontmatter, boundary phrases and byte
+attachments, the four-row `home_profile`, the `project_card` words and its
+four fields in order (Ori's Home upgrade accepts only fields appended at the
+end), and the `project_sheet` columns), the skill's frontmatter, boundary phrases and byte
 budgets, path containment and the absence of runtime components. When a change needs a new value, change the
 validator in the same commit; a validator that no longer matches the manifests
 is a red CI on every push to `main` and every pull request.
@@ -111,8 +112,9 @@ owner once the release exists, in Ori, never from here.
   that exist as constants in Ori's `internal/plugin/surface_descriptor.go`.
   Today: `independent_program_homes_v1`, `home_profile_v1`,
   `resource_workspaces_v1`, `project_card_words_v1`, from `0.6.0`
-  `home_creation_name_v1`, from `0.7.0` `home_sheet_v1` and, from `0.8.0`,
-  `plugin_dashboard_tree_v1` (the `dashboard` file tree). A new feature is
+  `home_creation_name_v1`, from `0.7.0` `home_sheet_v1`, from `0.8.0`
+  `plugin_dashboard_tree_v1` (the `dashboard` file tree) and, from `0.9.0`,
+  `project_card_tags_field_v1` (the card's Tags field). A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.

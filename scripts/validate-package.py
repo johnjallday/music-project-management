@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.8.0"
+PLUGIN_VERSION = "0.9.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -37,9 +37,13 @@ HOME_SHEET_FEATURE = "home_sheet_v1"
 # The dashboard is a declared file tree, which Ori draws on the Home's Files
 # tab; it needs only this feature, not plugin_dashboard_v1 (a page).
 DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
+# The card's Tags field is of kind tags: a few short values per song that only
+# the owner sets, and Ori offers, adds to or removes from many songs and
+# groups by.
+PROJECT_CARD_TAGS_FIELD_FEATURE = "project_card_tags_field_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
-    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE,
+    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
 )
 # The tree's columns and opening sort (Ori's docs/plugin-dashboards.md, "A
 # declared file tree"). tempo_varies is written inside Tempo by Ori and the
@@ -69,8 +73,17 @@ PROJECT_CARD_FACTS = [
     {"kind": "length"},
 ]
 PROJECT_CARD_FACT_KINDS = ("tempo", "length", "track_count")
-PROJECT_CARD_FIELD_KINDS = ("text", "list")
+PROJECT_CARD_FIELD_KINDS = ("text", "list", "tags")
 PROJECT_CARD_MAX_FIELDS = 8
+# The card's fields, in order. Ori's reviewed Home upgrade accepts only fields
+# appended after the ones an existing Home already has, so a later release may
+# add to the end of this list but never change, remove or reorder an entry.
+PROJECT_CARD_FIELDS = [
+    {"id": "key", "label": "Key", "kind": "text"},
+    {"id": "references", "label": "Reference tracks", "kind": "list"},
+    {"id": "mix_notes", "label": "Mix notes", "kind": "text"},
+    {"id": "tags", "label": "Tags", "kind": "tags"},
+]
 # The columns of the Home's sheet, in declaration order. Ori maps each ID to a
 # saved fact and a project plugin fills it; this package only declares them, so
 # a column, a limit or a consent group changes here and in both of those.
@@ -280,6 +293,8 @@ def validate_project_card(card: Any) -> None:
         require(field["kind"] in PROJECT_CARD_FIELD_KINDS, f"project_card field kind is not host-known: {field['kind']}")
         profile_text(field["label"], 40, f"project_card field {field['id']} label")
         require("recent" not in f"{field['id']} {field['label']}".lower(), "Recent Projects is a host record, never an editable project_card field")
+    require(sum(1 for field in fields if field["kind"] == "tags") <= 1, "project_card declares at most one tags field")
+    require(fields == PROJECT_CARD_FIELDS, "project_card fields must be Key, Reference tracks, Mix notes and Tags, in that order")
 
 
 def validate_project_sheet(sheet: Any) -> None:
@@ -382,7 +397,7 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet and dashboard tree host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree and project card tags field host features, in that order")
     require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the declared file tree (Last saved, Tempo, Length, Tracks; newest save first) with no page, data groups, hosts, keys or operations")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
