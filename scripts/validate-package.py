@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.9.0"
+PLUGIN_VERSION = "0.10.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -60,11 +60,10 @@ PROJECT_CARD_TAGS_FIELD_FEATURE = "project_card_tags_field_v1"
 # the Home's bar (one Songs entry, not two), so that screen has a feature of
 # its own as well: an Ori that knows screens but not this one steps down.
 #
-# CANDIDATE, NOT A RELEASE: no Ori release advertises
+# Since 0.10.0. Ori v0.0.139 advertises none of
 # plugin_dashboard_page_and_tree_v1, plugin_dashboard_home_labels_v1,
-# plugin_dashboard_screens_v1 or plugin_dashboard_list_screen_v1 yet. Do not
-# release this package until one does; the version and the README's
-# compatibility note move then.
+# plugin_dashboard_screens_v1 and plugin_dashboard_list_screen_v1; an Ori
+# release after it does, and an older Ori keeps using 0.9.0.
 DASHBOARD_PAGE_FEATURE = "plugin_dashboard_v1"
 DASHBOARD_PAGE_AND_TREE_FEATURE = "plugin_dashboard_page_and_tree_v1"
 DASHBOARD_HOME_LABELS_FEATURE = "plugin_dashboard_home_labels_v1"

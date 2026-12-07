@@ -5,7 +5,18 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.9.0` gives each song **Tags**: up to eight short
+> **Compatibility:** version `0.10.0` adds the package's own **Songs** page: a
+> tab on the Music Production Home that lists the Home's songs with their
+> stage, group, tags, last save, tempo, length and tracks, with a search and
+> sorting. The page only reads. A press on a song's name, or on **Manage
+> songs**, asks Ori to show Ori's own song list, where everything that changes
+> a song still happens; because the page offers that, Ori leaves its own Songs
+> button out of the Home's bar, so the tab is the Home's one Songs entry. It
+> requires five more Ori host features (`plugin_dashboard_v1`,
+> `plugin_dashboard_page_and_tree_v1`, `plugin_dashboard_home_labels_v1`,
+> `plugin_dashboard_screens_v1` and `plugin_dashboard_list_screen_v1`), so it
+> needs an Ori release after `v0.0.139`; `v0.0.139` and older keep using
+> `0.9.0`. Version `0.9.0` gives each song **Tags**: up to eight short
 > words in the owner's own terms (hiphop, beat, melodic), declared as a fourth
 > card field of kind `tags`. Ori offers the tags a Home already uses, adds or
 > removes one on many songs at once and groups the Songs list by them; only the
@@ -72,6 +83,7 @@ Example requests:
 | [`skills/music-project-management/SKILL.md`](skills/music-project-management/SKILL.md) | The single canonical, portable management workflow |
 | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) | Portable package identity and skill discovery |
 | [`.ori-plugin/plugin.json`](.ori-plugin/plugin.json) | The independently owned Music Production Home declaration |
+| [`dashboard/`](dashboard/) | The Songs page Ori shows as a tab on the Home |
 | [`scripts/validate-package.py`](scripts/validate-package.py) | Local, non-installing package validation |
 
 This repository owns the Music Production Home, its Portfolio Manager, the
@@ -82,7 +94,28 @@ blueprint, local team, tools, setup, and runtime access.
 The package intentionally contains no project blueprint or skeleton, MCP server,
 executable runtime, setup quest, filesystem grant, or DAW capability. Installing
 it does not scan directories, create a Home, staff an agent, start reflection,
-or grant access.
+or grant access. Its one page runs only inside Ori's sandboxed frame.
+
+### The Songs page
+
+`dashboard/` is a page Ori shows as a **Songs** tab on the Music Production
+Home, in a sandboxed frame with no network. It lists the Home's songs: name,
+stage, group, tags, last save and, while the Home's song details are on,
+tempo, length and tracks. A column shows only when some song has something for
+it. The list can be searched by name, tag or group, narrowed to the songs on
+the map or in the library only, and sorted by a column.
+
+The page reads three things through Ori (the Home's songs, the numbers of its
+sheet, and each song's tags and group) and changes nothing: Ori gives a page
+no way to set up, open, move or tag a song. A press on a song's name asks Ori
+to show Ori's own song list at that song, and **Manage songs** asks for the
+list itself; tags, groups, set-up and opening a song all happen there, with
+Ori's buttons and reviews. Because the page offers that list, Ori leaves its
+own Songs button out of the Home's bar, so this tab is the Home's one Songs
+entry. The other way to Ori's list is **Browse songs** on Team and settings.
+
+The page ships no network code, stores nothing, and writes every value as
+text. The columns on the Home's Files tab (`0.8.0`) are unchanged.
 
 ### Your studio
 
@@ -155,8 +188,11 @@ Use Ori's normal plugin review flow with this repository or a separately
 verified release. The installed Ori version must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
-`plugin_dashboard_tree_v1` and `project_card_tags_field_v1`; older versions
-reject this package rather than partially registering it.
+`plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,
+`plugin_dashboard_v1`, `plugin_dashboard_page_and_tree_v1`,
+`plugin_dashboard_home_labels_v1`, `plugin_dashboard_screens_v1` and
+`plugin_dashboard_list_screen_v1`; older versions reject this package rather
+than partially registering it.
 
 Installation and setup are separate reviewed actions:
 
@@ -197,14 +233,19 @@ Run the repository-local, non-installing validator:
 
 ```bash
 python3 scripts/validate-package.py
+node --test tests/songs-view.test.js
 ```
 
-It checks manifest identity and versions, the five required Ori host features,
-the closed Home, Home profile, project card and attachment declarations (the
-REAPER Song project team, then the REAPER Studio resource workspace), the
-canonical skill path and frontmatter, the guidance phrases and byte budgets,
-path containment, and the absence of project/runtime components.
-It does not install the package or access user state.
+The validator checks manifest identity and versions, the thirteen required Ori
+host features, the closed Home, Home profile, project card and attachment
+declarations (the REAPER Song project team, then the REAPER Studio resource
+workspace), the Songs page (its exact files, Ori's bridge copied unchanged,
+the three reads and two screens it may ask for, and no inline code, network,
+storage or HTML built from data), the canonical skill path and frontmatter,
+the guidance phrases and byte budgets, path containment, and the absence of
+project/runtime components. It does not install the package or access user
+state. The second command tests what the page says: its labels, filtering,
+sorting and count line.
 
 ## Review scenarios
 

@@ -9,14 +9,15 @@ permissions come from the Ori session, not this repo's `.claude/settings.json`.
 ## What this repository is
 
 `music-project-management` is a content-only Ori package and a portable agent
-skill. Four files are the product:
+skill. Four files and one folder are the product:
 
 | File | Role |
 | --- | --- |
 | `skills/music-project-management/SKILL.md` | The portable Portfolio Manager workflow |
 | `.claude-plugin/plugin.json` | Portable identity: name, version, skill discovery |
 | `.ori-plugin/plugin.json` | The Music Production Home declaration that Ori installs |
-| `scripts/validate-package.py` | The only check; CI runs the same command |
+| `dashboard/` | The Songs page Ori shows as a tab on the Home (from `0.10.0`) |
+| `scripts/validate-package.py` | The package check; CI runs it and the page's tests |
 
 There is no runtime, MCP server, blueprint, setup quest, filesystem grant or
 DAW capability, and the validator rejects every one of them. Ori
@@ -25,9 +26,9 @@ library, studio sessions, the studio profile and every reviewed action. This
 package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 `.github/` and `tests/` are repository tooling, not package content.
 
-## The Songs page (a candidate on this branch)
+## The Songs page
 
-`dashboard/` is the package's own page: `index.html`, `songs.css`, `songs.js`,
+`dashboard/` is the package's own page, from `0.10.0`: `index.html`, `songs.css`, `songs.js`,
 `songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
 **Songs** tab on the Home, in a sandboxed frame with no network. It reads the
 Home's songs (`home.projects`), the numbers of its sheet (`home.sheet`) and
@@ -55,10 +56,10 @@ the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
 screen only with `plugin_dashboard_screens_v1`, and the list's screen only
 with `plugin_dashboard_list_screen_v1` as well.
 
-**This branch must not be released yet.** No Ori release advertises those four
-features. Until one does, the version stays `0.9.0` and `README.md` and
-`RELEASE_NOTES.md` say nothing of the page. The release then moves the version
-and names that Ori version in the README's compatibility note.
+Ori `v0.0.139` advertises none of those four features, so `0.10.0` needs an
+Ori release after it, and `0.10.0` must not be released before that Ori
+release exists: an Ori without the features refuses the package
+(`host_feature_unsupported`) and keeps using `0.9.0`.
 
 - `dashboard/songs-view.js` holds what the page says (labels, joining,
   filtering, sorting, the count line, why Ori did not open a song) as pure
@@ -107,7 +108,7 @@ node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the eight required host features, the `dashboard` page
+(`PLUGIN_VERSION`), the thirteen required host features, the `dashboard` page
 and its files, the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Home,
 exactly two roles, the stages, the reflection bounds, the two REAPER
@@ -162,14 +163,14 @@ owner once the release exists, in Ori, never from here.
   `resource_workspaces_v1`, `project_card_words_v1`, from `0.6.0`
   `home_creation_name_v1`, from `0.7.0` `home_sheet_v1`, from `0.8.0`
   `plugin_dashboard_tree_v1` (the `dashboard` file tree) and, from `0.9.0`,
-  `project_card_tags_field_v1` (the card's Tags field). The Songs page on
-  this branch adds `plugin_dashboard_v1` (a page),
+  `project_card_tags_field_v1` (the card's Tags field). From `0.10.0` the
+  Songs page adds `plugin_dashboard_v1` (a page),
   `plugin_dashboard_page_and_tree_v1` (a page beside a tree),
   `plugin_dashboard_home_labels_v1` (the page reads tags and groups),
   `plugin_dashboard_screens_v1` (the page asks Ori for its own song screen)
   and `plugin_dashboard_list_screen_v1` (the page asks for Ori's song list and
   takes the place of Ori's Songs button);
-  the last four are not in an Ori release yet. A new feature is
+  the last four are first in the Ori release after `v0.0.139`. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
