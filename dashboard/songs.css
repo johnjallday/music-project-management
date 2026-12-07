@@ -318,6 +318,11 @@ tbody th {
   overflow-wrap: anywhere;
 }
 
+/* Ori's own song list writes a tag as #tag; the mark is not part of it. */
+.tag::before {
+  content: '#';
+}
+
 .badge {
   display: inline-block;
   padding: 1px 8px;
