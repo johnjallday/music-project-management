@@ -311,35 +311,51 @@
     return shown + ' of ' + plural(total, 'song') + ' shown.';
   }
 
-  // footLine says what a press on a song's name does. A Home with no song list
-  // yet has nothing for Ori to open, so there the names are plain text.
+  // footLine says what a press on a song's name does, and what Manage songs is
+  // for. A Home with no song list yet has nothing for Ori to open, so there the
+  // names are plain text. This page stands where Ori's own Songs button was:
+  // the other way to the same list is on Team and settings.
   function footLine(canOpen) {
     return canOpen
-      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it."
-      : 'This list is for looking. To set up, open or organise a song, use the Songs button beside Team and settings.';
+      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it. Manage songs opens that list to tag, group or set up many at once."
+      : 'This list is for looking. To set up, open or organise a song, use Browse songs on Team and settings.';
   }
 
-  // openRefusalLine says why Ori did not show its own screen for a song, from
-  // Ori's fixed code. '' means say nothing: the page was not the one on screen,
-  // so nobody is looking at it.
-  function openRefusalLine(code) {
-    const elsewhere = ' Use the Songs button beside Team and settings.';
+  // openRefusalLine says why Ori did not show its own screen, from Ori's fixed
+  // code. `what` is 'song' (one song's screen, the default) or 'list' (Ori's
+  // own song list, from Manage songs). '' means say nothing: the page was not
+  // the one on screen, so nobody is looking at it.
+  function openRefusalLine(code, what) {
+    const list = what === 'list';
+    const elsewhere = ' Use Browse songs on Team and settings.';
     switch (code) {
       case 'tab_not_open':
         return '';
       case 'project_not_found':
         return "That song is no longer in this Home's list.";
+      case 'list_not_started':
+        return 'This Home has no song list yet.';
       case 'screen_busy':
-        return 'Ori is already showing something. Close it, then press the song again.';
+        return list
+          ? 'Ori is already showing something. Close it, then press Manage songs again.'
+          : 'Ori is already showing something. Close it, then press the song again.';
       case 'press_required':
-        return "Press the song's name to open it.";
+        return list ? "Press Manage songs to open Ori's song list." : "Press the song's name to open it.";
       case 'not_a_home':
         return 'Songs open when this page is on a Music Production Home.';
       case 'screen_not_declared':
       case 'operation_unknown':
-        return 'This Ori cannot open a song from this page.' + elsewhere;
+        return (
+          (list
+            ? 'This Ori cannot open its song list from this page.'
+            : 'This Ori cannot open a song from this page.') + elsewhere
+        );
       default:
-        return 'The song could not be opened' + (code ? ' (' + code + ').' : '.') + elsewhere;
+        return (
+          (list ? "Ori's song list could not be opened" : 'The song could not be opened') +
+          (code ? ' (' + code + ').' : '.') +
+          elsewhere
+        );
     }
   }
 

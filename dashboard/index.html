@@ -16,19 +16,37 @@
           <h1 class="visually-hidden">Songs</h1>
           <p class="count" data-count aria-live="polite"></p>
         </div>
-        <div class="controls" data-controls hidden>
-          <label class="search">
-            <span class="visually-hidden">Search songs by name, tag or group</span>
-            <input type="search" data-search placeholder="Search songs" autocomplete="off" />
-          </label>
-          <fieldset class="place">
-            <legend class="visually-hidden">Which songs to show</legend>
-            <label><input type="radio" name="place" value="all" checked /><span>All</span></label>
-            <label><input type="radio" name="place" value="map" /><span>On the map</span></label>
-            <label
-              ><input type="radio" name="place" value="library" /><span>Library only</span></label
-            >
-          </fieldset>
+        <div class="head-tools">
+          <div class="controls" data-controls hidden>
+            <label class="search">
+              <span class="visually-hidden">Search songs by name, tag or group</span>
+              <input type="search" data-search placeholder="Search songs" autocomplete="off" />
+            </label>
+            <fieldset class="place">
+              <legend class="visually-hidden">Which songs to show</legend>
+              <label
+                ><input type="radio" name="place" value="all" checked /><span>All</span></label
+              >
+              <label><input type="radio" name="place" value="map" /><span>On the map</span></label>
+              <label
+                ><input type="radio" name="place" value="library" /><span
+                  >Library only</span
+                ></label
+              >
+            </fieldset>
+          </div>
+          <!-- Ori's own song list: tags, groups and set-up for many songs at
+               once. This page is the Home's one way into it. Shown once the
+               Home has a song list. -->
+          <button
+            type="button"
+            class="manage"
+            data-manage
+            title="Open Ori's song list, to tag, group or set up many songs at once"
+            hidden
+          >
+            Manage songs
+          </button>
         </div>
       </header>
 

@@ -13,6 +13,10 @@
  * own song list at that song (the `home.project` screen); setting a song up,
  * opening its project, moving and tagging it all happen there, with Ori's own
  * buttons and reviews. Ori tells this page only that the song was found.
+ * "Manage songs" asks for that list itself (the `home.project_list` screen),
+ * for tags, groups and set-up of many songs at once. Because this page can ask
+ * for it, Ori leaves its own Songs button out of the Home's bar: this tab is
+ * the one way in, so the button must stay on the page.
  *
  * Every value is written with textContent: a song's name, tag or group is
  * whatever someone typed or a folder was called.
@@ -40,6 +44,7 @@
     count: $('[data-count]'),
     controls: $('[data-controls]'),
     search: $('[data-search]'),
+    manage: $('[data-manage]'),
     notice: $('[data-notice]'),
     noticeText: $('[data-notice-text]'),
     retry: $('[data-retry]'),
@@ -64,7 +69,7 @@
     ended: false,
     opening: false,
     // What the notice above the list is about: 'load' (the list could not be
-    // read; offers Try again) or 'open' (Ori did not open a song).
+    // read; offers Try again) or 'open' (Ori did not open a song or its list).
     noticeKind: '',
     query: '',
     place: 'all',
@@ -200,26 +205,43 @@
     try {
       await Ori.invoke('home.project.show', { id: id });
     } catch (error) {
-      showOpenFailure(error);
+      showOpenFailure(error, 'song');
     } finally {
       state.opening = false;
     }
   }
 
-  function showOpenFailure(error) {
+  // Manage songs asks Ori to show its own song list, under the same rules: a
+  // Home with a list, this tab on screen, a press. Tagging, grouping and
+  // setting up many songs happen there; the visibility message reads this
+  // list again when the person closes it.
+  async function manageSongs() {
+    if (state.ended || state.opening) return;
+    state.opening = true;
+    if (state.noticeKind === 'open') hideNotice();
+    try {
+      await Ori.invoke('home.project_list.show', {});
+    } catch (error) {
+      showOpenFailure(error, 'list');
+    } finally {
+      state.opening = false;
+    }
+  }
+
+  function showOpenFailure(error, what) {
     const code = (error && error.code) || '';
     if (code === 'session_invalidated' || code === 'session_unknown') {
       endPage();
       return;
     }
-    const line = view.openRefusalLine(code);
+    const line = view.openRefusalLine(code, what);
     if (!line) return;
     ui.noticeText.textContent = line;
     ui.retry.hidden = true;
     state.noticeKind = 'open';
     ui.notice.hidden = false;
     // The list on the page is older than the Home's: read it again.
-    if (code === 'project_not_found') void load();
+    if (code === 'project_not_found' || code === 'list_not_started') void load();
   }
 
   function endPage() {
@@ -229,6 +251,7 @@
     state.noticeKind = '';
     ui.notice.hidden = false;
     ui.controls.hidden = true;
+    ui.manage.hidden = true;
     ui.tableWrap.hidden = true;
     ui.foot.hidden = true;
     ui.count.textContent = '';
@@ -380,6 +403,8 @@
 
   function render() {
     const total = state.songs.length;
+    // Ori's list exists once the Home has one, with or without songs in it.
+    ui.manage.hidden = !state.initialized;
     if (!total) {
       ui.controls.hidden = true;
       ui.tableWrap.hidden = true;
@@ -439,6 +464,10 @@
   ui.rows.addEventListener('click', function (event) {
     const button = event.target.closest ? event.target.closest('[data-open]') : null;
     if (button) void openSong(button.dataset.open);
+  });
+
+  ui.manage.addEventListener('click', function () {
+    void manageSongs();
   });
 
   ui.retry.addEventListener('click', function () {

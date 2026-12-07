@@ -247,10 +247,14 @@ test('the count line uses the words of Ori\'s own song list', () => {
   assert.equal(view.mapLine([]), '');
 });
 
-test('the foot says what a press on a name does, or that the list is for looking', () => {
+test('the foot says what a press on a name and Manage songs do, or that the list is for looking', () => {
   assert.match(view.footLine(true), /^Press a song's name to open it in Ori's song list/);
+  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or set up many at once\.$/);
   assert.match(view.footLine(false), /^This list is for looking\./);
-  assert.match(view.footLine(false), /use the Songs button beside Team and settings\.$/);
+  // Ori leaves its own Songs button out while this page is there: the other
+  // way to the same list is on Team and settings.
+  assert.match(view.footLine(false), /use Browse songs on Team and settings\.$/);
+  assert.doesNotMatch(view.footLine(true) + view.footLine(false), /Songs button/);
 });
 
 test('a song Ori did not open is explained from Ori\'s code, never its message', () => {
@@ -263,16 +267,46 @@ test('a song Ori did not open is explained from Ori\'s code, never its message',
   for (const code of ['screen_not_declared', 'operation_unknown']) {
     assert.equal(
       view.openRefusalLine(code),
-      'This Ori cannot open a song from this page. Use the Songs button beside Team and settings.'
+      'This Ori cannot open a song from this page. Use Browse songs on Team and settings.'
     );
   }
   assert.equal(
     view.openRefusalLine('service_timeout'),
-    'The song could not be opened (service_timeout). Use the Songs button beside Team and settings.'
+    'The song could not be opened (service_timeout). Use Browse songs on Team and settings.'
   );
   assert.equal(
     view.openRefusalLine(''),
-    'The song could not be opened. Use the Songs button beside Team and settings.'
+    'The song could not be opened. Use Browse songs on Team and settings.'
+  );
+  // Asked plainly for a song, as before.
+  assert.equal(view.openRefusalLine('press_required', 'song'), "Press the song's name to open it.");
+});
+
+test('Manage songs that Ori did not open is explained in its own words', () => {
+  assert.equal(view.openRefusalLine('tab_not_open', 'list'), '');
+  assert.equal(view.openRefusalLine('list_not_started', 'list'), 'This Home has no song list yet.');
+  assert.equal(
+    view.openRefusalLine('screen_busy', 'list'),
+    'Ori is already showing something. Close it, then press Manage songs again.'
+  );
+  assert.equal(
+    view.openRefusalLine('press_required', 'list'),
+    "Press Manage songs to open Ori's song list."
+  );
+  assert.match(view.openRefusalLine('not_a_home', 'list'), /Music Production Home\.$/);
+  for (const code of ['screen_not_declared', 'operation_unknown']) {
+    assert.equal(
+      view.openRefusalLine(code, 'list'),
+      'This Ori cannot open its song list from this page. Use Browse songs on Team and settings.'
+    );
+  }
+  assert.equal(
+    view.openRefusalLine('service_timeout', 'list'),
+    "Ori's song list could not be opened (service_timeout). Use Browse songs on Team and settings."
+  );
+  assert.equal(
+    view.openRefusalLine('', 'list'),
+    "Ori's song list could not be opened. Use Browse songs on Team and settings."
   );
 });
 

@@ -39,13 +39,23 @@ with Ori's buttons and reviews. Ori tells the page only that the song was
 found, and tells it to read again when the person closes that screen. In a
 Home with no song list yet the names are plain text.
 
+**Manage songs** asks for that list itself (the `home.project_list` screen,
+`home.project_list.show`), for tags, groups and set-up of many songs at once.
+Because the page may ask for it, Ori leaves its own **Songs** button out of the
+Home's bar: this tab is the Home's one Songs entry (the owner's choice,
+2026-12-07). So the button must stay on the page and stay visible whenever the
+Home has a song list, and the page's words must never send anyone to "the
+Songs button"; the other way to Ori's list is **Browse songs** on Team and
+settings.
+
 The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
 which is unchanged: the columns on the Home's Files tab, and the Home opening
 on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
-the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, and the
-screen only with `plugin_dashboard_screens_v1`.
+the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
+screen only with `plugin_dashboard_screens_v1`, and the list's screen only
+with `plugin_dashboard_list_screen_v1` as well.
 
-**This branch must not be released yet.** No Ori release advertises those three
+**This branch must not be released yet.** No Ori release advertises those four
 features. Until one does, the version stays `0.9.0` and `README.md` and
 `RELEASE_NOTES.md` say nothing of the page. The release then moves the version
 and names that Ori version in the README's compatibility note.
@@ -55,8 +65,8 @@ and names that Ori version in the README's compatibility note.
   functions. `node --test tests/songs-view.test.js` checks it, and CI runs it.
 - `dashboard/songs.js` is the page itself: it reads, draws and listens.
 - The page writes every value with `textContent`. The validator pins the
-  folder's exact files, the bridge's digest, the three reads and the one
-  screen, and refuses inline code, the network, storage and HTML built from
+  folder's exact files, the bridge's digest, the three reads and the two
+  screens, and refuses inline code, the network, storage and HTML built from
   data.
 - Branch on Ori's fixed codes, never its messages. A page must ask for the
   screen from a press (a click or key handler): Ori refuses an ask on load or
@@ -155,9 +165,11 @@ owner once the release exists, in Ori, never from here.
   `project_card_tags_field_v1` (the card's Tags field). The Songs page on
   this branch adds `plugin_dashboard_v1` (a page),
   `plugin_dashboard_page_and_tree_v1` (a page beside a tree),
-  `plugin_dashboard_home_labels_v1` (the page reads tags and groups) and
-  `plugin_dashboard_screens_v1` (the page asks Ori for its own song screen);
-  the last three are not in an Ori release yet. A new feature is
+  `plugin_dashboard_home_labels_v1` (the page reads tags and groups),
+  `plugin_dashboard_screens_v1` (the page asks Ori for its own song screen)
+  and `plugin_dashboard_list_screen_v1` (the page asks for Ori's song list and
+  takes the place of Ori's Songs button);
+  the last four are not in an Ori release yet. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.

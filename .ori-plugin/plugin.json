@@ -18,7 +18,8 @@
     "plugin_dashboard_v1",
     "plugin_dashboard_page_and_tree_v1",
     "plugin_dashboard_home_labels_v1",
-    "plugin_dashboard_screens_v1"
+    "plugin_dashboard_screens_v1",
+    "plugin_dashboard_list_screen_v1"
   ],
   "dashboard": {
     "label": "Songs",
@@ -29,7 +30,8 @@
       "home.labels"
     ],
     "screens": [
-      "home.project"
+      "home.project",
+      "home.project_list"
     ],
     "file_tree": {
       "columns": [
