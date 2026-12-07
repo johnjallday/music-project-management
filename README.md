@@ -7,8 +7,8 @@ execution.
 
 > **Compatibility:** version `0.10.0` adds the package's own **Songs** page: a
 > tab on the Music Production Home that lists the Home's songs with their
-> stage, group, tags, last save, tempo, length and tracks, with a search and
-> sorting. The page only reads. A press on a song's name, or on **Manage
+> stage, group, tags, last save, tempo, length and tracks and whether each is
+> on the map, with a search and sorting. The page only reads. A press on a song's name, or on **Manage
 > songs**, asks Ori to show Ori's own song list, where everything that changes
 > a song still happens; because the page offers that, Ori leaves its own Songs
 > button out of the Home's bar, so the tab is the Home's one Songs entry. It
@@ -100,9 +100,9 @@ or grant access. Its one page runs only inside Ori's sandboxed frame.
 
 `dashboard/` is a page Ori shows as a **Songs** tab on the Music Production
 Home, in a sandboxed frame with no network. It lists the Home's songs: name,
-stage, group, tags, last save and, while the Home's song details are on,
-tempo, length and tracks. A column shows only when some song has something for
-it. The list can be searched by name, tag or group, narrowed to the songs on
+stage, group, tags, last save, whether it is on the map and, while the Home's
+song details are on, tempo, length and tracks. Stage, group, tags and the
+numbers each show only when some song has one. The list can be searched by name, tag or group, narrowed to the songs on
 the map or in the library only, and sorted by a column.
 
 The page reads three things through Ori (the Home's songs, the numbers of its

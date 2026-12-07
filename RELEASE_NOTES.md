@@ -4,11 +4,11 @@
 
 - The package ships its own page (`dashboard/`), which Ori shows as a **Songs**
   tab on the Music Production Home, in a sandboxed frame with no network. It
-  lists the Home's songs with their stage, group, tags, last save and, while
-  the Home's song details are on, tempo, length and tracks; a column shows only
-  when some song has something for it. The list can be searched by name, tag or
-  group, narrowed to the songs on the map or in the library only, and sorted by
-  a column.
+  lists the Home's songs with their stage, group, tags, last save, whether each
+  is on the map and, while the Home's song details are on, tempo, length and
+  tracks; stage, group, tags and the numbers each show only when some song has
+  one. The list can be searched by name, tag or group, narrowed to the songs on
+  the map or in the library only, and sorted by a column.
 - The page only reads: the Home's songs (`home.projects`), the numbers of its
   sheet (`home.sheet`) and each song's tags and group (`home.labels`). Ori
   gives a page no way to set up, open, move or tag a song.
