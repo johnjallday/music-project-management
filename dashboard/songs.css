@@ -294,6 +294,30 @@ tbody th {
   white-space: nowrap;
 }
 
+.col-group {
+  overflow-wrap: anywhere;
+}
+
+/* A song's tags, as the owner typed them: plain chips, nothing to press. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
 .badge {
   display: inline-block;
   padding: 1px 8px;

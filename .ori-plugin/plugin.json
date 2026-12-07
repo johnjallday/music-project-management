@@ -16,14 +16,16 @@
     "plugin_dashboard_tree_v1",
     "project_card_tags_field_v1",
     "plugin_dashboard_v1",
-    "plugin_dashboard_page_and_tree_v1"
+    "plugin_dashboard_page_and_tree_v1",
+    "plugin_dashboard_home_labels_v1"
   ],
   "dashboard": {
     "label": "Songs",
     "entry_asset": "dashboard/index.html",
     "reads": [
       "home.projects",
-      "home.sheet"
+      "home.sheet",
+      "home.labels"
     ],
     "file_tree": {
       "columns": [

@@ -118,7 +118,8 @@ test('the project list decides the songs; the sheet only adds their numbers', ()
   assert.deepEqual(songs[0], {
     id: 'a', name: 'Album-10', stage: 'mixing', status: 'active', nextAction: 'Bounce stems',
     onMap: true, lastSavedAt: projects[0].last_saved_at,
-    tempo: 92, tempoVaries: true, length: 221, tracks: 14
+    tempo: 92, tempoVaries: true, length: 221, tracks: 14,
+    tags: [], group: ''
   });
   assert.deepEqual(
     { tempo: songs[1].tempo, varies: songs[1].tempoVaries, length: songs[1].length, tracks: songs[1].tracks },
@@ -170,6 +171,63 @@ test('a song with no value comes last whichever way the column is turned', () =>
   assert.deepEqual(names({ column: 'tempo_bpm', direction: 'desc' }), ['Album-2', 'Album-10', 'album-1', 'Logic Sketch']);
   assert.deepEqual(names({ column: 'track_count', direction: 'asc' }), ['Album-2', 'Album-10', 'album-1', 'Logic Sketch']);
   assert.deepEqual(names({ column: 'stage', direction: 'asc' }), ['album-1', 'Album-10', 'Album-2', 'Logic Sketch']);
+});
+
+const labelRows = [
+  { id: 'a', name: 'Album-10', tags: ['hiphop', ' melodic ', 'hiphop', '', 7], group: ' Albums ' },
+  { id: 'b', name: 'Album-2', tags: [], group: 'Albums' },
+  { id: 'c', name: 'Logic Sketch', tags: ['Sketch'] },
+  { id: 'zz', name: 'No such song', tags: ['lost'], group: 'Nowhere' }
+];
+
+test('tags and groups join by id; a tag that is empty, twice or not text is dropped', () => {
+  const songs = view.mergeSongs(projects, sheetRows, labelRows);
+  assert.deepEqual(songs.map(song => [song.id, song.tags, song.group]), [
+    ['a', ['hiphop', 'melodic'], 'Albums'],
+    ['b', [], 'Albums'],
+    ['c', ['Sketch'], ''],
+    ['d', [], '']
+  ]);
+  // No more than Ori keeps on a song.
+  const many = view.mergeSongs([{ id: 'a', name: 'Many' }], [], [{ id: 'a', tags: 'abcdefghijkl'.split('') }]);
+  assert.equal(many[0].tags.length, 8);
+  // Rows Ori would never send leave the song without tags or a group.
+  const broken = view.mergeSongs([{ id: 'a', name: 'First' }], [], [null, { id: 'a', tags: 'hiphop', group: 3 }]);
+  assert.deepEqual([broken[0].tags, broken[0].group], [[], '']);
+});
+
+test('the Tags and Group columns show only once a song has one', () => {
+  const plain = view.mergeSongs(projects, sheetRows);
+  assert.equal(view.anyTags(plain), false);
+  assert.equal(view.anyGroup(plain), false);
+  const labelled = view.mergeSongs(projects, sheetRows, labelRows);
+  assert.equal(view.anyTags(labelled), true);
+  assert.equal(view.anyGroup(labelled), true);
+  assert.equal(view.anyTags(undefined), false);
+  assert.equal(view.anyGroup(undefined), false);
+});
+
+test('search also matches a tag or the group, in any case', () => {
+  const songs = view.mergeSongs(projects, sheetRows, labelRows);
+  const names = options => view.filterSongs(songs, options).map(song => song.name);
+  assert.deepEqual(names({ query: 'HipHop' }), ['Album-10']);
+  assert.deepEqual(names({ query: 'albums' }), ['Album-10', 'Album-2']);
+  assert.deepEqual(names({ query: 'sketch' }), ['Logic Sketch']);
+  assert.deepEqual(names({ query: 'albums', place: 'library' }), ['Album-2']);
+});
+
+test('groups sort by name; songs with no group come last both ways', () => {
+  const songs = view.mergeSongs(projects, sheetRows, [
+    { id: 'a', tags: [], group: 'Singles' },
+    { id: 'b', tags: [], group: 'albums' },
+    { id: 'd', tags: [], group: 'Albums' }
+  ]);
+  const names = direction => view.sortSongs(songs, { column: 'group', direction }).map(song => song.name);
+  assert.deepEqual(names('asc'), ['album-1', 'Album-2', 'Album-10', 'Logic Sketch']);
+  assert.deepEqual(names('desc'), ['Album-10', 'album-1', 'Album-2', 'Logic Sketch']);
+  assert.deepEqual(view.nextSort({ column: 'name', direction: 'asc' }, 'group'), { column: 'group', direction: 'asc' });
+  // Tags are a set, not an order.
+  assert.deepEqual(view.nextSort({ column: 'name', direction: 'asc' }, 'tags'), { column: 'name', direction: 'asc' });
 });
 
 test('pressing a heading turns that column round, or starts a new one', () => {

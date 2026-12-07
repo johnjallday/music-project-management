@@ -24,7 +24,10 @@
   const STATUS_WORDS = { on_hold: 'On hold', complete: 'Complete', archived: 'Archived' };
 
   const NUMBER_COLUMNS = ['tempo_bpm', 'length_seconds', 'track_count'];
-  const SORT_COLUMNS = ['name', 'stage', 'last_saved'].concat(NUMBER_COLUMNS);
+  // Tags are a set, not an order, so the Tags column does not sort.
+  const SORT_COLUMNS = ['name', 'stage', 'group', 'last_saved'].concat(NUMBER_COLUMNS);
+  // Ori keeps at most eight tags on a song.
+  const MAX_TAGS = 8;
 
   function finite(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -130,10 +133,43 @@
     });
   }
 
-  // mergeSongs joins the Home's project list with its sheet rows by id. The
-  // list decides which songs there are and their order; a sheet row with no
-  // song is dropped.
-  function mergeSongs(projects, sheetRows) {
+  // anyTags and anyGroup say whether the Tags and Group columns are worth
+  // showing: some song has a tag, or is filed under a group.
+  function anyTags(songs) {
+    return (Array.isArray(songs) ? songs : []).some(function (song) {
+      return song.tags.length > 0;
+    });
+  }
+
+  function anyGroup(songs) {
+    return (Array.isArray(songs) ? songs : []).some(function (song) {
+      return song.group !== '';
+    });
+  }
+
+  // labelsById reads Ori's tags-and-groups rows: for each song its tags, as the
+  // owner typed them, and the name of the folder it is grouped under. A tag
+  // that is not text, is empty or is listed twice is dropped.
+  function labelsById(labelRows) {
+    const labels = {};
+    (Array.isArray(labelRows) ? labelRows : []).forEach(function (row) {
+      if (!row || typeof row.id !== 'string') return;
+      const tags = [];
+      (Array.isArray(row.tags) ? row.tags : []).forEach(function (tag) {
+        if (typeof tag !== 'string') return;
+        const text = tag.trim();
+        if (text && tags.indexOf(text) === -1 && tags.length < MAX_TAGS) tags.push(text);
+      });
+      labels[row.id] = { tags: tags, group: typeof row.group === 'string' ? row.group.trim() : '' };
+    });
+    return labels;
+  }
+
+  // mergeSongs joins the Home's project list with its sheet rows and its tags
+  // and groups by id. The list decides which songs there are and their order;
+  // a sheet or label row with no song is dropped.
+  function mergeSongs(projects, sheetRows, labelRows) {
+    const labels = labelsById(labelRows);
     const cells = {};
     (Array.isArray(sheetRows) ? sheetRows : []).forEach(function (row) {
       if (!row || typeof row.id !== 'string') return;
@@ -152,7 +188,10 @@
       if (!project.id || !project.name || seen[project.id]) return;
       seen[project.id] = true;
       const values = cells[project.id] || {};
+      const label = labels[project.id] || { tags: [], group: '' };
       songs.push({
+        tags: label.tags,
+        group: label.group,
         id: project.id,
         name: project.name,
         stage: typeof project.stage === 'string' ? project.stage : '',
@@ -169,18 +208,21 @@
     return songs;
   }
 
-  // filterSongs keeps the songs whose name contains the search words and that
-  // are in the chosen place: "all", "map" (has a workspace on the map) or
-  // "library" (listed only).
+  // filterSongs keeps the songs whose name, group or one of whose tags contains
+  // the search words and that are in the chosen place: "all", "map" (has a
+  // workspace on the map) or "library" (listed only).
   function filterSongs(songs, options) {
     const query = String((options && options.query) || '')
       .trim()
       .toLowerCase();
     const place = (options && options.place) || 'all';
+    const holds = function (text) {
+      return text.toLowerCase().indexOf(query) !== -1;
+    };
     return songs.filter(function (song) {
       if (place === 'map' && !song.onMap) return false;
       if (place === 'library' && song.onMap) return false;
-      return !query || song.name.toLowerCase().indexOf(query) !== -1;
+      return !query || holds(song.name) || holds(song.group) || song.tags.some(holds);
     });
   }
 
@@ -206,6 +248,17 @@
     );
   }
 
+  // Groups sort by their names, like the songs; songs with no group come last
+  // in both directions, and songs in one group stay in name order.
+  function byGroup(a, b, descending) {
+    if (!a.group && !b.group) return byName(a, b);
+    if (!a.group) return 1;
+    if (!b.group) return -1;
+    const order = a.group.localeCompare(b.group, undefined, { numeric: true, sensitivity: 'base' });
+    if (order !== 0) return descending ? -order : order;
+    return byName(a, b);
+  }
+
   // sortSongs returns a sorted copy. A song with no value for the column comes
   // last in both directions, so turning the order round never buries the songs
   // that have one. Ties fall back to the name.
@@ -215,6 +268,7 @@
     const sorted = songs.slice();
     sorted.sort(function (a, b) {
       if (column === 'name') return descending ? byName(b, a) : byName(a, b);
+      if (column === 'group') return byGroup(a, b, descending);
       const left = sortValue(a, column);
       const right = sortValue(b, column);
       if (left === null && right === null) return byName(a, b);
@@ -266,6 +320,8 @@
     countLabel: countLabel,
     stageLabel: stageLabel,
     anyStage: anyStage,
+    anyTags: anyTags,
+    anyGroup: anyGroup,
     numberColumns: numberColumns,
     mergeSongs: mergeSongs,
     filterSongs: filterSongs,

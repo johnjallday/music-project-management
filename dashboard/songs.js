@@ -2,16 +2,18 @@
  * The Songs page of a Music Production Home: the Home's songs in one list,
  * to look at, search and sort.
  *
- * It reads two of Ori's data groups and nothing else: `home.projects` (each
+ * It reads three of Ori's data groups and nothing else: `home.projects` (each
  * song's name, stage, status, next action, whether it has a workspace on the
- * map, and when its project file was last saved) and `home.sheet` (tempo,
- * length and track count, which Ori keeps only while the Home's song details
- * are on; a column shows once a song has a value for it).
+ * map, and when its project file was last saved), `home.sheet` (tempo, length
+ * and track count, which Ori keeps only while the Home's song details are on;
+ * a column shows once a song has a value for it) and `home.labels` (the tags
+ * the owner gave each song and the name of the folder it is grouped under; a
+ * column shows once a song has one).
  * It changes nothing: Ori sends this page no way to set up, open, move or
  * tag a song.
  *
- * Every value is written with textContent: a song's name is whatever someone
- * typed or a folder was called.
+ * Every value is written with textContent: a song's name, tag or group is
+ * whatever someone typed or a folder was called.
  */
 (function () {
   const view = window.SongsView;
@@ -21,6 +23,8 @@
   const HEADINGS = {
     name: 'Name',
     stage: 'Stage',
+    group: 'Group',
+    tags: 'Tags',
     last_saved: 'Last saved',
     tempo_bpm: 'Tempo',
     length_seconds: 'Length',
@@ -47,6 +51,8 @@
   const state = {
     songs: [],
     showStage: false,
+    showGroup: false,
+    showTags: false,
     numberColumns: [],
     initialized: false,
     truncated: false,
@@ -115,9 +121,18 @@
       } catch (_error) {
         sheet = { items: [], columns: [] };
       }
+      // So are the tags and groups.
+      let labels = { items: [] };
+      try {
+        labels = await readAll('home.labels.rows', 'rows');
+      } catch (_error) {
+        labels = { items: [] };
+      }
       if (state.ended) return;
-      state.songs = view.mergeSongs(projects.items, sheet.items);
+      state.songs = view.mergeSongs(projects.items, sheet.items, labels.items);
       state.showStage = view.anyStage(state.songs);
+      state.showGroup = view.anyGroup(state.songs);
+      state.showTags = view.anyTags(state.songs);
       state.numberColumns = view.numberColumns(sheet.columns, state.songs);
       // A sort on a column that is no longer shown goes back to the newest save.
       if (columns().indexOf(state.sort.column) === -1) {
@@ -172,11 +187,13 @@
     showStatus('');
   }
 
-  // Name and Last saved always show. Stage and the sheet's numbers show once a
-  // song has a value for them.
+  // Name and Last saved always show. Stage, Group, Tags and the sheet's numbers
+  // show once a song has a value for them.
   function columns() {
     return ['name']
       .concat(state.showStage ? ['stage'] : [])
+      .concat(state.showGroup ? ['group'] : [])
+      .concat(state.showTags ? ['tags'] : [])
       .concat(['last_saved'])
       .concat(state.numberColumns);
   }
@@ -192,6 +209,12 @@
       ids.forEach(function (id) {
         const cell = element('th', cellClass(id));
         cell.scope = 'col';
+        // Tags are a set, not an order: a plain heading, no sort.
+        if (view.SORT_COLUMNS.indexOf(id) === -1) {
+          cell.textContent = HEADINGS[id];
+          ui.headRow.appendChild(cell);
+          return;
+        }
         cell.dataset.column = id;
         const button = element('button', 'sort');
         button.type = 'button';
@@ -220,11 +243,14 @@
     if (id === 'name') return 'col-name';
     if (id === 'last_saved') return 'col-saved';
     if (id === 'stage') return 'col-stage col-extra';
+    if (id === 'group') return 'col-group col-extra';
+    if (id === 'tags') return 'col-tags col-extra';
     return 'col-number col-extra';
   }
 
   function cellText(song, id) {
     if (id === 'stage') return view.stageLabel(song.stage, song.status);
+    if (id === 'group') return song.group;
     if (id === 'tempo_bpm') return view.tempoLabel(song.tempo, song.tempoVaries);
     if (id === 'length_seconds') return view.lengthLabel(song.length);
     if (id === 'track_count') return view.countLabel(song.tracks);
@@ -266,9 +292,23 @@
         row.appendChild(cell);
         return;
       }
+      if (id === 'tags') {
+        const cell = element('td', cellClass(id));
+        if (song.tags.length) {
+          const list = element('ul', 'tags');
+          song.tags.forEach(function (tag) {
+            list.appendChild(element('li', 'tag', tag));
+          });
+          cell.appendChild(list);
+        } else {
+          unknown(cell, 'No tags');
+        }
+        row.appendChild(cell);
+        return;
+      }
       const text = cellText(song, id);
       const cell = element('td', cellClass(id), text);
-      if (!text) unknown(cell, id === 'stage' ? 'Not set' : 'Not known');
+      if (!text) unknown(cell, id === 'stage' ? 'Not set' : id === 'group' ? 'No group' : 'Not known');
       row.appendChild(cell);
     });
     const place = element('td', 'col-place');

@@ -30,15 +30,17 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 `dashboard/` is the package's own page: `index.html`, `songs.css`, `songs.js`,
 `songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
 **Songs** tab on the Home, in a sandboxed frame with no network. It reads the
-Home's songs (`home.projects`) and the numbers of its sheet (`home.sheet`) and
-changes nothing: Ori gives a page no way to set up, open, move or tag a song.
+Home's songs (`home.projects`), the numbers of its sheet (`home.sheet`) and
+each song's tags and group (`home.labels`), and changes nothing: Ori gives a
+page no way to set up, open, move or tag a song.
 
 The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
 which is unchanged: the columns on the Home's Files tab, and the Home opening
-on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`.
+on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
+and the tags-and-groups read only with `plugin_dashboard_home_labels_v1`.
 
-**This branch must not be released yet.** No Ori release advertises that
-feature. Until one does, the version stays `0.9.0` and `README.md` and
+**This branch must not be released yet.** No Ori release advertises those two
+features. Until one does, the version stays `0.9.0` and `README.md` and
 `RELEASE_NOTES.md` say nothing of the page. The release then moves the version
 and names that Ori version in the README's compatibility note.
 
@@ -141,9 +143,10 @@ owner once the release exists, in Ori, never from here.
   `home_creation_name_v1`, from `0.7.0` `home_sheet_v1`, from `0.8.0`
   `plugin_dashboard_tree_v1` (the `dashboard` file tree) and, from `0.9.0`,
   `project_card_tags_field_v1` (the card's Tags field). The Songs page on
-  this branch adds `plugin_dashboard_v1` (a page) and
-  `plugin_dashboard_page_and_tree_v1` (a page beside a tree), which is not in
-  an Ori release yet. A new feature is
+  this branch adds `plugin_dashboard_v1` (a page),
+  `plugin_dashboard_page_and_tree_v1` (a page beside a tree) and
+  `plugin_dashboard_home_labels_v1` (the page reads tags and groups); the last
+  two are not in an Ori release yet. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
