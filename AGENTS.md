@@ -22,8 +22,31 @@ There is no runtime, MCP server, blueprint, setup quest, filesystem grant or
 DAW capability, and the validator rejects every one of them. Ori
 (`github.com/johnjallday/ori-agent`) is the host: it implements the project
 library, studio sessions, the studio profile and every reviewed action. This
-package only declares words, roles and bounds. `AGENTS.md`, `.claude/` and
-`.github/` are repository tooling, not package content.
+package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
+`.github/` and `tests/` are repository tooling, not package content.
+
+## The Songs page (a trial candidate on this branch)
+
+`dashboard/` is the package's own page: `index.html`, `songs.css`, `songs.js`,
+`songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
+**Songs** tab on the Home, in a sandboxed frame with no network. It reads the
+Home's songs (`home.projects`) and the numbers of its sheet (`home.sheet`) and
+changes nothing: Ori gives a page no way to set up, open, move or tag a song.
+
+**This branch must not be released as it stands.** Ori accepts one `dashboard`
+a package, either a page or a file tree, so the manifest here gives up the
+`0.8.0` file tree (the columns on the Home's Files tab, and the Home opening on
+that tab) to try the page. A release needs Ori to accept a page beside a tree
+first; the manifest then declares both and the version moves. Until then the
+version stays `0.9.0` and `README.md` and `RELEASE_NOTES.md` say nothing of it.
+
+- `dashboard/songs-view.js` holds what the page says (labels, joining,
+  filtering, sorting, the count line) as pure functions.
+  `node --test tests/songs-view.test.js` checks it, and CI runs it.
+- `dashboard/songs.js` is the page itself: it reads, draws and listens.
+- The page writes every value with `textContent`. The validator pins the
+  folder's exact files, the bridge's digest and the two reads, and refuses
+  inline code, the network, storage and HTML built from data.
 
 ## Checkouts and worktrees
 
@@ -56,11 +79,12 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/` and
 
 ```bash
 python3 scripts/validate-package.py
+node --test tests/songs-view.test.js
 ```
 
-It is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the eight required host features, the `dashboard` file
-tree, the Home identity
+The validator is non-installing and reads no user state. It pins the package version
+(`PLUGIN_VERSION`), the eight required host features, the `dashboard` page
+and its files, the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Home,
 exactly two roles, the stages, the reflection bounds, the two REAPER
 attachments, the four-row `home_profile`, the `project_card` words and its
@@ -114,7 +138,9 @@ owner once the release exists, in Ori, never from here.
   `resource_workspaces_v1`, `project_card_words_v1`, from `0.6.0`
   `home_creation_name_v1`, from `0.7.0` `home_sheet_v1`, from `0.8.0`
   `plugin_dashboard_tree_v1` (the `dashboard` file tree) and, from `0.9.0`,
-  `project_card_tags_field_v1` (the card's Tags field). A new feature is
+  `project_card_tags_field_v1` (the card's Tags field). The Songs page trial
+  on this branch requires `plugin_dashboard_v1` in place of
+  `plugin_dashboard_tree_v1`. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.

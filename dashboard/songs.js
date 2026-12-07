@@ -1,0 +1,356 @@
+/*
+ * The Songs page of a Music Production Home: the Home's songs in one list,
+ * to look at, search and sort.
+ *
+ * It reads two of Ori's data groups and nothing else: `home.projects` (each
+ * song's name, stage, status, next action, whether it has a workspace on the
+ * map, and when its project file was last saved) and `home.sheet` (tempo,
+ * length and track count, which Ori keeps only while the Home's song details
+ * are on; a column shows once a song has a value for it).
+ * It changes nothing: Ori sends this page no way to set up, open, move or
+ * tag a song.
+ *
+ * Every value is written with textContent: a song's name is whatever someone
+ * typed or a folder was called.
+ */
+(function () {
+  const view = window.SongsView;
+  const PAGE_SIZE = 50; // Ori's limit for one Home read.
+  const MAX_PAGES = 20; // 1,000 songs; beyond that the page says it stopped.
+
+  const HEADINGS = {
+    name: 'Name',
+    stage: 'Stage',
+    last_saved: 'Last saved',
+    tempo_bpm: 'Tempo',
+    length_seconds: 'Length',
+    track_count: 'Tracks'
+  };
+
+  const $ = function (selector) {
+    return document.querySelector(selector);
+  };
+  const ui = {
+    count: $('[data-count]'),
+    controls: $('[data-controls]'),
+    search: $('[data-search]'),
+    notice: $('[data-notice]'),
+    noticeText: $('[data-notice-text]'),
+    retry: $('[data-retry]'),
+    status: $('[data-status]'),
+    tableWrap: $('[data-table-wrap]'),
+    headRow: $('[data-head-row]'),
+    rows: $('[data-rows]'),
+    foot: $('[data-foot]')
+  };
+
+  const state = {
+    songs: [],
+    showStage: false,
+    numberColumns: [],
+    initialized: false,
+    truncated: false,
+    loaded: false,
+    loading: false,
+    again: false,
+    ended: false,
+    query: '',
+    place: 'all',
+    sort: { column: 'last_saved', direction: 'desc' },
+    headColumns: ''
+  };
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== '') node.textContent = text;
+    return node;
+  }
+
+  // readAll follows a Home read's cursor to the end, or to MAX_PAGES. A
+  // cursor is only good until the list changes, so a failure after the first
+  // page starts once more from the top instead of showing half a list.
+  async function readAll(operation, listKey) {
+    for (let attempt = 0; ; attempt++) {
+      const items = [];
+      let columns = [];
+      let initialized = false;
+      let cursor = '';
+      try {
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const input = { limit: PAGE_SIZE };
+          if (cursor) input.cursor = cursor;
+          const answer = await Ori.invoke(operation, input);
+          initialized = Boolean(answer && answer.initialized);
+          if (answer && Array.isArray(answer.columns)) columns = answer.columns;
+          const list = answer && Array.isArray(answer[listKey]) ? answer[listKey] : [];
+          list.forEach(function (item) {
+            items.push(item);
+          });
+          cursor = (answer && answer.next_cursor) || '';
+          if (!cursor) break;
+        }
+        return { items: items, columns: columns, initialized: initialized, truncated: Boolean(cursor) };
+      } catch (error) {
+        if (attempt > 0 || !cursor) throw error;
+      }
+    }
+  }
+
+  async function load() {
+    if (state.ended) return;
+    if (state.loading) {
+      state.again = true;
+      return;
+    }
+    state.loading = true;
+    if (!state.loaded) showStatus('Loading songs…');
+    try {
+      await Ori.whenReady();
+      const projects = await readAll('home.projects.list', 'projects');
+      // The numbers are extra: when they cannot be read the list still shows.
+      let sheet = { items: [], columns: [] };
+      try {
+        sheet = await readAll('home.sheet.rows', 'rows');
+      } catch (_error) {
+        sheet = { items: [], columns: [] };
+      }
+      if (state.ended) return;
+      state.songs = view.mergeSongs(projects.items, sheet.items);
+      state.showStage = view.anyStage(state.songs);
+      state.numberColumns = view.numberColumns(sheet.columns, state.songs);
+      // A sort on a column that is no longer shown goes back to the newest save.
+      if (columns().indexOf(state.sort.column) === -1) {
+        state.sort = { column: 'last_saved', direction: 'desc' };
+      }
+      state.initialized = projects.initialized;
+      state.truncated = projects.truncated;
+      state.loaded = true;
+      ui.notice.hidden = true;
+      render();
+    } catch (error) {
+      if (!state.ended) showFailure(error);
+    } finally {
+      state.loading = false;
+      if (state.again && !state.ended) {
+        state.again = false;
+        void load();
+      }
+    }
+  }
+
+  function showStatus(text) {
+    ui.status.textContent = text;
+    ui.status.hidden = !text;
+  }
+
+  // Branch on Ori's fixed code, never on its message.
+  function showFailure(error) {
+    const code = (error && error.code) || '';
+    if (code === 'session_invalidated') {
+      endPage();
+      return;
+    }
+    const notHome = code === 'not_a_home';
+    ui.noticeText.textContent = notHome
+      ? 'Songs appear when this page is open on a Music Production Home.'
+      : 'The songs could not be loaded' + (code ? ' (' + code + ').' : '.');
+    ui.retry.hidden = notHome;
+    ui.notice.hidden = false;
+    if (!state.loaded) showStatus('');
+  }
+
+  function endPage() {
+    state.ended = true;
+    ui.noticeText.textContent = 'Ori closed this page. Open the tab again to see your songs.';
+    ui.retry.hidden = true;
+    ui.notice.hidden = false;
+    ui.controls.hidden = true;
+    ui.tableWrap.hidden = true;
+    ui.foot.hidden = true;
+    ui.count.textContent = '';
+    showStatus('');
+  }
+
+  // Name and Last saved always show. Stage and the sheet's numbers show once a
+  // song has a value for them.
+  function columns() {
+    return ['name']
+      .concat(state.showStage ? ['stage'] : [])
+      .concat(['last_saved'])
+      .concat(state.numberColumns);
+  }
+
+  // The heading row is built again only when the set of columns changes, so a
+  // press on a heading keeps the keyboard focus where it was.
+  function renderHead() {
+    const ids = columns();
+    const key = ids.join(',');
+    if (key !== state.headColumns) {
+      state.headColumns = key;
+      ui.headRow.replaceChildren();
+      ids.forEach(function (id) {
+        const cell = element('th', cellClass(id));
+        cell.scope = 'col';
+        cell.dataset.column = id;
+        const button = element('button', 'sort');
+        button.type = 'button';
+        button.dataset.sort = id;
+        button.appendChild(element('span', '', HEADINGS[id]));
+        const arrow = element('span', 'arrow');
+        arrow.setAttribute('aria-hidden', 'true');
+        button.appendChild(arrow);
+        cell.appendChild(button);
+        ui.headRow.appendChild(cell);
+      });
+      const place = element('th', 'col-place', 'Map');
+      place.scope = 'col';
+      ui.headRow.appendChild(place);
+    }
+    Array.from(ui.headRow.querySelectorAll('[data-column]')).forEach(function (cell) {
+      const active = cell.dataset.column === state.sort.column;
+      cell.setAttribute(
+        'aria-sort',
+        active ? (state.sort.direction === 'desc' ? 'descending' : 'ascending') : 'none'
+      );
+    });
+  }
+
+  function cellClass(id) {
+    if (id === 'name') return 'col-name';
+    if (id === 'last_saved') return 'col-saved';
+    if (id === 'stage') return 'col-stage col-extra';
+    return 'col-number col-extra';
+  }
+
+  function cellText(song, id) {
+    if (id === 'stage') return view.stageLabel(song.stage, song.status);
+    if (id === 'tempo_bpm') return view.tempoLabel(song.tempo, song.tempoVaries);
+    if (id === 'length_seconds') return view.lengthLabel(song.length);
+    if (id === 'track_count') return view.countLabel(song.tracks);
+    return '';
+  }
+
+  // A value Ori does not know is a dash, as in Ori's own song list, with the
+  // words for a screen reader.
+  function unknown(cell, words) {
+    const dash = element('span', 'quiet', '—');
+    dash.setAttribute('aria-hidden', 'true');
+    cell.appendChild(dash);
+    cell.appendChild(element('span', 'visually-hidden', words));
+    return cell;
+  }
+
+  function songRow(song, ids, now) {
+    const row = element('tr');
+    ids.forEach(function (id) {
+      if (id === 'name') {
+        const cell = element('th', cellClass(id));
+        cell.scope = 'row';
+        cell.appendChild(element('span', 'song-name', song.name));
+        if (song.nextAction) cell.appendChild(element('span', 'song-next', 'Next: ' + song.nextAction));
+        row.appendChild(cell);
+        return;
+      }
+      if (id === 'last_saved') {
+        const cell = element('td', cellClass(id));
+        const label = view.lastSavedLabel(song.lastSavedAt, now);
+        if (label) {
+          const time = element('time', '', label);
+          time.dateTime = song.lastSavedAt;
+          time.title = new Date(song.lastSavedAt).toLocaleString();
+          cell.appendChild(time);
+        } else {
+          unknown(cell, 'Not known');
+        }
+        row.appendChild(cell);
+        return;
+      }
+      const text = cellText(song, id);
+      const cell = element('td', cellClass(id), text);
+      if (!text) unknown(cell, id === 'stage' ? 'Not set' : 'Not known');
+      row.appendChild(cell);
+    });
+    const place = element('td', 'col-place');
+    place.appendChild(
+      song.onMap ? element('span', 'badge', 'On the map') : element('span', 'quiet', 'Library only')
+    );
+    row.appendChild(place);
+    return row;
+  }
+
+  function render() {
+    const total = state.songs.length;
+    if (!total) {
+      ui.controls.hidden = true;
+      ui.tableWrap.hidden = true;
+      ui.foot.hidden = true;
+      ui.count.textContent = '';
+      showStatus(
+        state.initialized ? 'No songs in this Home yet.' : 'This Home has no song list yet.'
+      );
+      return;
+    }
+    const shown = view.sortSongs(
+      view.filterSongs(state.songs, { query: state.query, place: state.place }),
+      state.sort
+    );
+    ui.controls.hidden = false;
+    ui.count.textContent = [view.mapLine(state.songs), view.shownLine(shown.length, total)]
+      .filter(Boolean)
+      .join(' ');
+
+    renderHead();
+    const ids = columns();
+    const now = new Date();
+    const rows = document.createDocumentFragment();
+    shown.forEach(function (song) {
+      rows.appendChild(songRow(song, ids, now));
+    });
+    ui.rows.replaceChildren(rows);
+    ui.tableWrap.hidden = shown.length === 0;
+    showStatus(shown.length ? '' : 'No songs match.');
+
+    const foot = [];
+    if (state.truncated) foot.push('Showing the first ' + total.toLocaleString() + ' songs.');
+    foot.push(
+      'This list is for looking. To set up, open or organise a song, use the Songs button beside Team and settings.'
+    );
+    ui.foot.textContent = foot.join(' ');
+    ui.foot.hidden = false;
+  }
+
+  ui.search.addEventListener('input', function () {
+    state.query = ui.search.value;
+    if (state.loaded) render();
+  });
+
+  ui.controls.addEventListener('change', function (event) {
+    const input = event.target;
+    if (!input || input.name !== 'place' || !input.checked) return;
+    state.place = input.value;
+    if (state.loaded) render();
+  });
+
+  ui.headRow.addEventListener('click', function (event) {
+    const button = event.target.closest ? event.target.closest('[data-sort]') : null;
+    if (!button) return;
+    state.sort = view.nextSort(state.sort, button.dataset.sort);
+    if (state.loaded) render();
+  });
+
+  ui.retry.addEventListener('click', function () {
+    ui.notice.hidden = true;
+    void load();
+  });
+
+  // Read again when the tab comes back into view, so a song set up elsewhere
+  // in the Home shows without a reload. Stop for good when Ori ends the
+  // session (the plugin was disabled or updated).
+  Ori.onVisibility(function (visible) {
+    if (visible) void load();
+  });
+  Ori.onEnded(endPage);
+
+  void load();
+})();

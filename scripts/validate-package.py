@@ -34,32 +34,56 @@ RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
 HOME_SHEET_FEATURE = "home_sheet_v1"
-# The dashboard is a declared file tree, which Ori draws on the Home's Files
-# tab; it needs only this feature, not plugin_dashboard_v1 (a page).
-DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
+# The dashboard is the package's own Songs page, shown as a tab on the Home.
+#
+# TRIAL CANDIDATE, NOT A RELEASE: through 0.9.0 the dashboard was a declared
+# file tree (plugin_dashboard_tree_v1: Last saved, Tempo, Length and Tracks on
+# the Home's Files tab, and the Home opened there). Ori accepts one dashboard a
+# package, either a page or a tree, so this candidate gives the tree up to try
+# the page. Do not release it until Ori accepts a page beside a tree and this
+# package declares both again.
+DASHBOARD_PAGE_FEATURE = "plugin_dashboard_v1"
 # The card's Tags field is of kind tags: a few short values per song that only
 # the owner sets, and Ori offers, adds to or removes from many songs and
 # groups by.
 PROJECT_CARD_TAGS_FIELD_FEATURE = "project_card_tags_field_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
-    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
+    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_PAGE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
 )
-# The tree's columns and opening sort (Ori's docs/plugin-dashboards.md, "A
-# declared file tree"). tempo_varies is written inside Tempo by Ori and the
-# names-group columns can never be named, so neither appears here. The package
-# ships no page and no code for it.
+# The page and the two data groups it reads (Ori's docs/plugin-dashboards.md):
+# the Home's songs, and the numbers its sheet holds for them. Both are read
+# only. The page has no service, no operations, no outside hosts and no keys.
+DASHBOARD_DIR = "dashboard"
 DASHBOARD = {
-    "file_tree": {
-        "columns": [
-            {"id": "last_saved", "label": "Last saved"},
-            {"id": "tempo_bpm", "label": "Tempo"},
-            {"id": "length_seconds", "label": "Length"},
-            {"id": "track_count", "label": "Tracks"},
-        ],
-        "sort": {"column": "last_saved", "direction": "desc"},
-    }
+    "label": "Songs",
+    "entry_asset": f"{DASHBOARD_DIR}/index.html",
+    "reads": ["home.projects", "home.sheet"],
 }
+# The one operation each declared group grants. The page may name no other.
+DASHBOARD_OPERATIONS = ("home.projects.list", "home.sheet.rows")
+# The page's files, exactly. Ori serves the whole folder to the frame, so a
+# file that is not listed here is not reviewed and must not ship.
+DASHBOARD_FILES = ("index.html", "ori-bridge.js", "songs-view.js", "songs.css", "songs.js")
+# The scripts index.html loads, in order: Ori's bridge first, then the page's
+# words, then the page.
+DASHBOARD_SCRIPTS = ["ori-bridge.js", "songs-view.js", "songs.js"]
+# ori-bridge.js is Ori's examples/plugins/dashboard-demo/dashboard/ori-bridge.js,
+# copied unchanged as its author guide asks. A new copy changes this digest in
+# the same commit.
+ORI_BRIDGE_SHA256 = "cd3fa4ac169601fae27c7949b427e5030e15143c10b0898176a346a2b08faf2c"
+MAX_DASHBOARD_FILE_BYTES = 256 * 1024
+# What the page's own code must never contain. Ori's frame already refuses the
+# network and inline code; these keep the source honest about it, and keep every
+# value on the page written as text (a song's name is whatever someone typed).
+DASHBOARD_FORBIDDEN_CODE = (
+    "innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
+    "fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "importScripts",
+    "localStorage", "sessionStorage", "indexedDB", "document.cookie", "window.open", "http://", "https://",
+)
+DASHBOARD_OPERATION_PATTERN = re.compile(r"""['"]((?:workspace|home|outside)\.[a-z0-9_.]+)['"]""")
+DASHBOARD_SCRIPT_PATTERN = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+DASHBOARD_SRC_PATTERN = re.compile(r"""\bsrc\s*=\s*["']([^"']*)["']""", re.IGNORECASE)
 # The project card words reproduce Ori's song card wording exactly; only the
 # plugin fields may vary within the host's rules.
 PROJECT_CARD_WORDS = {
@@ -194,6 +218,55 @@ def validate_tree(root: Path) -> None:
         if path.name == ".git" or ".git" in path.parts:
             continue
         require(not path.is_symlink(), f"package path must not be a symlink: {path.relative_to(root)}")
+
+
+def validate_dashboard_page(root: Path) -> None:
+    """The Songs page: exactly its reviewed files, read only, with nothing inline and no way out."""
+    folder = root / DASHBOARD_DIR
+    require(folder.is_dir(), f"the Songs page folder is missing: {DASHBOARD_DIR}")
+    found = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.name != ".DS_Store")
+    require(found == sorted(DASHBOARD_FILES), f"{DASHBOARD_DIR} must hold exactly {', '.join(sorted(DASHBOARD_FILES))}; found {', '.join(found) or 'nothing'}")
+    texts: dict[str, str] = {}
+    for name in DASHBOARD_FILES:
+        path = folder / name
+        require(path.is_file(), f"{DASHBOARD_DIR}/{name} must be a file")
+        data = path.read_bytes()
+        require(0 < len(data) <= MAX_DASHBOARD_FILE_BYTES, f"{DASHBOARD_DIR}/{name} must be 1 to {MAX_DASHBOARD_FILE_BYTES} bytes")
+        try:
+            texts[name] = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValidationError(f"{DASHBOARD_DIR}/{name} must be UTF-8 text") from exc
+    require(sha256(folder / "ori-bridge.js") == ORI_BRIDGE_SHA256, "dashboard/ori-bridge.js must be Ori's bridge, copied unchanged")
+
+    # Ori's frame forbids inline code and styles; a page that used them would
+    # load as a blank tab. Every script is one of the page's own files.
+    html = texts["index.html"]
+    lowered = html.lower()
+    scripts = DASHBOARD_SCRIPT_PATTERN.findall(html)
+    sources: list[str] = []
+    for attributes, body in scripts:
+        require(not body.strip(), "dashboard/index.html must not contain an inline script")
+        match = DASHBOARD_SRC_PATTERN.search(attributes)
+        require(match is not None, "every script in dashboard/index.html must load a file")
+        sources.append(match.group(1))
+    require(sources == DASHBOARD_SCRIPTS, f"dashboard/index.html must load exactly {', '.join(DASHBOARD_SCRIPTS)}, in that order")
+    require("<style" not in lowered and "style=" not in lowered, "dashboard/index.html must not contain inline styles")
+    require(re.search(r"\son[a-z]+\s*=", lowered) is None, "dashboard/index.html must not contain inline event handlers")
+    require('<link rel="stylesheet" href="songs.css"' in html, "dashboard/index.html must link songs.css")
+    require("//" not in html, "dashboard/index.html must not name an outside address")
+    for tag in ("<iframe", "<object", "<embed", "<form", "<base", "<meta http-equiv"):
+        require(tag not in lowered, f"dashboard/index.html must not contain {tag}>")
+
+    # The page's own code (not Ori's bridge): no network, no storage, no HTML
+    # built from data, and only the reads the manifest declares.
+    for name in ("songs-view.js", "songs.js"):
+        code = texts[name]
+        for forbidden in DASHBOARD_FORBIDDEN_CODE:
+            require(forbidden not in code, f"{DASHBOARD_DIR}/{name} must not use {forbidden}")
+    require("url(" not in texts["songs.css"] and "@import" not in texts["songs.css"], "dashboard/songs.css must not load anything")
+    named = set(DASHBOARD_OPERATION_PATTERN.findall(texts["songs.js"])) | set(DASHBOARD_OPERATION_PATTERN.findall(texts["songs-view.js"]))
+    require(named == set(DASHBOARD_OPERATIONS), f"the Songs page must read exactly {', '.join(DASHBOARD_OPERATIONS)}; it names {', '.join(sorted(named)) or 'nothing'}")
+    require("Ori.invoke(" not in texts["songs-view.js"], "dashboard/songs-view.js holds the page's words only and must not call Ori")
 
 
 def validate_claude_manifest(root: Path, manifest: dict[str, Any]) -> None:
@@ -397,8 +470,8 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree and project card tags field host features, in that order")
-    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the declared file tree (Last saved, Tempo, Length, Tracks; newest save first) with no page, data groups, hosts, keys or operations")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard page and project card tags field host features, in that order")
+    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects and home.sheet) with no service, operations, hosts, keys or file tree")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")
@@ -486,6 +559,7 @@ def main() -> int:
         ori = load_json(ori_path)
         validate_claude_manifest(root, claude)
         validate_ori_manifest(ori, claude)
+        validate_dashboard_page(root)
         validate_skill(root)
     except (OSError, ValidationError) as exc:
         print(f"package validation failed: {exc}", file=sys.stderr)

@@ -13,34 +13,16 @@
     "project_card_words_v1",
     "home_creation_name_v1",
     "home_sheet_v1",
-    "plugin_dashboard_tree_v1",
+    "plugin_dashboard_v1",
     "project_card_tags_field_v1"
   ],
   "dashboard": {
-    "file_tree": {
-      "columns": [
-        {
-          "id": "last_saved",
-          "label": "Last saved"
-        },
-        {
-          "id": "tempo_bpm",
-          "label": "Tempo"
-        },
-        {
-          "id": "length_seconds",
-          "label": "Length"
-        },
-        {
-          "id": "track_count",
-          "label": "Tracks"
-        }
-      ],
-      "sort": {
-        "column": "last_saved",
-        "direction": "desc"
-      }
-    }
+    "label": "Songs",
+    "entry_asset": "dashboard/index.html",
+    "reads": [
+      "home.projects",
+      "home.sheet"
+    ]
   },
   "capabilities": [],
   "services": [],

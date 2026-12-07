@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Songs</title>
+    <!-- Styles and scripts are files beside this one: Ori's frame forbids
+         inline code and inline styles. -->
+    <link rel="stylesheet" href="songs.css" />
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <div class="head-title">
+          <!-- The tab already says Songs, so the heading is for screen readers. -->
+          <h1 class="visually-hidden">Songs</h1>
+          <p class="count" data-count aria-live="polite"></p>
+        </div>
+        <div class="controls" data-controls hidden>
+          <label class="search">
+            <span class="visually-hidden">Search songs by name</span>
+            <input type="search" data-search placeholder="Search songs" autocomplete="off" />
+          </label>
+          <fieldset class="place">
+            <legend class="visually-hidden">Which songs to show</legend>
+            <label><input type="radio" name="place" value="all" checked /><span>All</span></label>
+            <label><input type="radio" name="place" value="map" /><span>On the map</span></label>
+            <label
+              ><input type="radio" name="place" value="library" /><span>Library only</span></label
+            >
+          </fieldset>
+        </div>
+      </header>
+
+      <div class="notice" data-notice role="alert" hidden>
+        <p data-notice-text></p>
+        <button type="button" data-retry>Try again</button>
+      </div>
+
+      <p class="status" data-status role="status">Loading songs…</p>
+
+      <div class="table-wrap" data-table-wrap hidden>
+        <table>
+          <caption class="visually-hidden">
+            The songs in this Home. Column headings with a button sort the list.
+          </caption>
+          <thead>
+            <tr data-head-row></tr>
+          </thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+
+      <p class="foot" data-foot hidden></p>
+    </main>
+    <script src="ori-bridge.js"></script>
+    <script src="songs-view.js"></script>
+    <script src="songs.js"></script>
+  </body>
+</html>

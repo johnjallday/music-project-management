@@ -1,0 +1,197 @@
+// Checks what the Songs page says, without a browser:
+//
+//   node --test tests/songs-view.test.js
+//
+// CI runs the same command.
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const view = require('../dashboard/songs-view.js');
+
+const noon = (year, month, day) => new Date(year, month - 1, day, 12, 0, 0);
+const NOW = noon(2026, 12, 7);
+const savedOn = (year, month, day) => noon(year, month, day).toISOString();
+
+test('last saved reads by the calendar day, like Ori\'s own song list', () => {
+  const cases = [
+    [savedOn(2026, 12, 7), 'Today'],
+    [savedOn(2026, 12, 8), 'Today'], // a clock that ran ahead is still today's
+    [savedOn(2026, 12, 6), 'Yesterday'],
+    [savedOn(2026, 12, 4), '3 days ago'],
+    [savedOn(2026, 11, 24), '13 days ago'],
+    [savedOn(2026, 11, 23), '2 weeks ago'],
+    [savedOn(2026, 10, 25), '6 weeks ago'],
+    [savedOn(2026, 10, 1), '2 months ago'],
+    [savedOn(2026, 2, 1), '10 months ago'],
+    [savedOn(2025, 3, 9), 'Mar 2025']
+  ];
+  for (const [saved, label] of cases) assert.equal(view.lastSavedLabel(saved, NOW), label, saved);
+});
+
+test('an unknown or unreadable save time has no words', () => {
+  for (const value of ['', undefined, null, 'not a time', 42]) {
+    assert.equal(view.lastSavedLabel(value, NOW), '');
+  }
+});
+
+test('length is m:ss, and h:mm:ss from an hour on', () => {
+  assert.equal(view.lengthLabel(0), '0:00');
+  assert.equal(view.lengthLabel(221.4), '3:41');
+  assert.equal(view.lengthLabel(59.6), '1:00');
+  assert.equal(view.lengthLabel(3600), '1:00:00');
+  assert.equal(view.lengthLabel(3725), '1:02:05');
+  for (const value of [null, undefined, -1, NaN, Infinity, '221']) assert.equal(view.lengthLabel(value), '');
+});
+
+test('tempo keeps one decimal at most and says when it varies', () => {
+  assert.equal(view.tempoLabel(92), '92');
+  assert.equal(view.tempoLabel(92, true), '92, varies');
+  assert.equal(view.tempoLabel(120.04), '120');
+  assert.equal(view.tempoLabel(87.56), '87.6');
+  for (const value of [0, -5, null, undefined, NaN, '92']) assert.equal(view.tempoLabel(value), '');
+});
+
+test('a track count is a whole number, and zero is a value', () => {
+  assert.equal(view.countLabel(14), '14');
+  assert.equal(view.countLabel(0), '0');
+  for (const value of [null, undefined, -1, NaN]) assert.equal(view.countLabel(value), '');
+});
+
+test('a stage has words; "unknown" and an ordinary status have none', () => {
+  assert.equal(view.stageLabel('mixing', 'active'), 'Mixing');
+  assert.equal(view.stageLabel('mixing', 'on_hold'), 'Mixing · On hold');
+  assert.equal(view.stageLabel('unknown', 'archived'), 'Archived');
+  assert.equal(view.stageLabel('unknown', 'unknown'), '');
+  assert.equal(view.stageLabel('', ''), '');
+  assert.equal(view.stageLabel('toString', 'constructor'), '');
+});
+
+test('a Stage column is worth showing only once a song has a stage or a worded status', () => {
+  assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: '', status: 'active' }]), false);
+  assert.equal(view.anyStage([]), false);
+  assert.equal(view.anyStage(undefined), false);
+  assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: 'mixing', status: '' }]), true);
+  assert.equal(view.anyStage([{ stage: '', status: 'on_hold' }]), true);
+});
+
+test('a number column shows only when the sheet declares it and a song has a value', () => {
+  const declared = [
+    { id: 'track_count', type: 'integer' },
+    { id: 'tempo_varies', type: 'flag' },
+    { id: 'length_seconds', type: 'number' },
+    { id: 'tempo_bpm', type: 'number' },
+    { id: 'made_up', type: 'number' }
+  ];
+  const song = values => ({ tempo: null, length: null, tracks: null, ...values });
+  // Song details off: Ori still names the columns but keeps no value.
+  assert.deepEqual(view.numberColumns(declared, [song({}), song({})]), []);
+  assert.deepEqual(view.numberColumns(declared, []), []);
+  assert.deepEqual(view.numberColumns(declared, undefined), []);
+  // The page's own order, and a zero track count is a value.
+  assert.deepEqual(view.numberColumns(declared, [song({ tracks: 0 }), song({ tempo: 92 })]), [
+    'tempo_bpm',
+    'track_count'
+  ]);
+  // A value for a column the sheet does not declare is not shown.
+  assert.deepEqual(view.numberColumns([{ id: 'tempo_bpm' }], [song({ tempo: 92, length: 221 })]), [
+    'tempo_bpm'
+  ]);
+  assert.deepEqual(view.numberColumns(undefined, [song({ tempo: 92 })]), []);
+});
+
+const projects = [
+  { id: 'a', name: 'Album-10', stage: 'mixing', status: 'active', connection: 'connected', last_saved_at: savedOn(2026, 12, 1), next_action: 'Bounce stems' },
+  { id: 'b', name: 'Album-2', stage: 'unknown', status: 'unknown', connection: 'catalog_only', last_saved_at: savedOn(2026, 12, 6) },
+  { id: 'c', name: 'Logic Sketch', connection: 'catalog_only' },
+  { id: 'd', name: 'album-1', stage: 'idea', status: 'on_hold', connection: 'connected', last_saved_at: savedOn(2026, 11, 2) }
+];
+const sheetRows = [
+  { id: 'a', name: 'Album-10', cells: [{ column: 'tempo_bpm', number: 92 }, { column: 'tempo_varies', flag: true }, { column: 'length_seconds', number: 221 }, { column: 'track_count', number: 14 }] },
+  { id: 'b', name: 'Album-2', cells: [{ column: 'tempo_bpm', number: 140 }, { column: 'track_count', number: 0 }] },
+  { id: 'zz', name: 'No such song', cells: [{ column: 'tempo_bpm', number: 60 }] }
+];
+
+test('the project list decides the songs; the sheet only adds their numbers', () => {
+  const songs = view.mergeSongs(projects, sheetRows);
+  assert.deepEqual(songs.map(song => song.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(songs[0], {
+    id: 'a', name: 'Album-10', stage: 'mixing', status: 'active', nextAction: 'Bounce stems',
+    onMap: true, lastSavedAt: projects[0].last_saved_at,
+    tempo: 92, tempoVaries: true, length: 221, tracks: 14
+  });
+  assert.deepEqual(
+    { tempo: songs[1].tempo, varies: songs[1].tempoVaries, length: songs[1].length, tracks: songs[1].tracks },
+    { tempo: 140, varies: false, length: null, tracks: 0 }
+  );
+  assert.deepEqual(
+    { onMap: songs[2].onMap, saved: songs[2].lastSavedAt, tempo: songs[2].tempo, stage: songs[2].stage },
+    { onMap: false, saved: '', tempo: null, stage: '' }
+  );
+});
+
+test('rows Ori would never send are dropped, not shown broken', () => {
+  const songs = view.mergeSongs(
+    [null, { id: '', name: 'No id' }, { id: 'x' }, { id: 'a', name: 'First' }, { id: 'a', name: 'Twice' }, { id: 'y', name: 'Bad time', last_saved_at: 'soon' }],
+    [null, { id: 'a', cells: [null, { column: 'tempo_bpm', number: NaN }, { column: 'track_count', number: 3 }] }]
+  );
+  assert.deepEqual(songs.map(song => [song.id, song.name]), [['a', 'First'], ['y', 'Bad time']]);
+  assert.equal(songs[0].tempo, null);
+  assert.equal(songs[0].tracks, 3);
+  assert.equal(songs[1].lastSavedAt, '');
+  assert.deepEqual(view.mergeSongs(undefined, undefined), []);
+});
+
+test('search matches the name in any case; the place choice narrows it', () => {
+  const songs = view.mergeSongs(projects, sheetRows);
+  const names = options => view.filterSongs(songs, options).map(song => song.name);
+  assert.deepEqual(names({}), ['Album-10', 'Album-2', 'Logic Sketch', 'album-1']);
+  assert.deepEqual(names({ query: '  ALBUM ' }), ['Album-10', 'Album-2', 'album-1']);
+  assert.deepEqual(names({ place: 'map' }), ['Album-10', 'album-1']);
+  assert.deepEqual(names({ place: 'library' }), ['Album-2', 'Logic Sketch']);
+  assert.deepEqual(names({ query: 'sketch', place: 'map' }), []);
+});
+
+test('names sort the way a person counts: Album-2 before Album-10', () => {
+  const songs = view.mergeSongs(projects, sheetRows);
+  const names = sort => view.sortSongs(songs, sort).map(song => song.name);
+  assert.deepEqual(names({ column: 'name', direction: 'asc' }), ['album-1', 'Album-2', 'Album-10', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'name', direction: 'desc' }), ['Logic Sketch', 'Album-10', 'Album-2', 'album-1']);
+  assert.deepEqual(names({ column: 'made_up' }), ['album-1', 'Album-2', 'Album-10', 'Logic Sketch']);
+  assert.deepEqual(songs.map(song => song.id), ['a', 'b', 'c', 'd'], 'the list itself is not reordered');
+});
+
+test('a song with no value comes last whichever way the column is turned', () => {
+  const songs = view.mergeSongs(projects, sheetRows);
+  const names = sort => view.sortSongs(songs, sort).map(song => song.name);
+  assert.deepEqual(names({ column: 'last_saved', direction: 'desc' }), ['Album-2', 'Album-10', 'album-1', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'last_saved', direction: 'asc' }), ['album-1', 'Album-10', 'Album-2', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'tempo_bpm', direction: 'asc' }), ['Album-10', 'Album-2', 'album-1', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'tempo_bpm', direction: 'desc' }), ['Album-2', 'Album-10', 'album-1', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'track_count', direction: 'asc' }), ['Album-2', 'Album-10', 'album-1', 'Logic Sketch']);
+  assert.deepEqual(names({ column: 'stage', direction: 'asc' }), ['album-1', 'Album-10', 'Album-2', 'Logic Sketch']);
+});
+
+test('pressing a heading turns that column round, or starts a new one', () => {
+  const start = { column: 'last_saved', direction: 'desc' };
+  assert.deepEqual(view.nextSort(start, 'last_saved'), { column: 'last_saved', direction: 'asc' });
+  assert.deepEqual(view.nextSort({ column: 'last_saved', direction: 'asc' }, 'last_saved'), start);
+  assert.deepEqual(view.nextSort(start, 'name'), { column: 'name', direction: 'asc' });
+  assert.deepEqual(view.nextSort({ column: 'name', direction: 'asc' }, 'last_saved'), start);
+  assert.deepEqual(view.nextSort(start, 'made_up'), start);
+});
+
+test('the count line uses the words of Ori\'s own song list', () => {
+  const songs = view.mergeSongs(projects, sheetRows);
+  assert.equal(view.mapLine(songs), '2 of 4 on the map.');
+  assert.equal(view.mapLine(songs.filter(song => song.onMap)), 'All 2 on the map.');
+  assert.equal(view.mapLine(songs.filter(song => !song.onMap)), '0 of 2 on the map.');
+  assert.equal(view.mapLine([]), '');
+});
+
+test('the shown line appears only when the search or place hides songs', () => {
+  assert.equal(view.shownLine(3, 8), '3 of 8 songs shown.');
+  assert.equal(view.shownLine(0, 1), '0 of 1 song shown.');
+  assert.equal(view.shownLine(8, 8), '');
+  assert.equal(view.shownLine(0, 0), '');
+});
