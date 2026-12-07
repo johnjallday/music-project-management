@@ -117,7 +117,7 @@ DASHBOARD_SCRIPTS = ["ori-bridge.js", "songs-view.js", "songs.js"]
 # ori-bridge.js is Ori's examples/plugins/dashboard-demo/dashboard/ori-bridge.js,
 # copied unchanged as its author guide asks. A new copy changes this digest in
 # the same commit.
-ORI_BRIDGE_SHA256 = "cd3fa4ac169601fae27c7949b427e5030e15143c10b0898176a346a2b08faf2c"
+ORI_BRIDGE_SHA256 = "e629aa50ffdf6380953ad4a46d9eb1fac0cb544b3e68b40076e4db30d5697a65"
 MAX_DASHBOARD_FILE_BYTES = 256 * 1024
 # What the page's own code must never contain. Ori's frame already refuses the
 # network and inline code; these keep the source honest about it, and keep every
