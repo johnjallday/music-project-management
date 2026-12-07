@@ -34,31 +34,51 @@ RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
 HOME_SHEET_FEATURE = "home_sheet_v1"
-# The dashboard is the package's own Songs page, shown as a tab on the Home.
-#
-# TRIAL CANDIDATE, NOT A RELEASE: through 0.9.0 the dashboard was a declared
-# file tree (plugin_dashboard_tree_v1: Last saved, Tempo, Length and Tracks on
-# the Home's Files tab, and the Home opened there). Ori accepts one dashboard a
-# package, either a page or a tree, so this candidate gives the tree up to try
-# the page. Do not release it until Ori accepts a page beside a tree and this
-# package declares both again.
-DASHBOARD_PAGE_FEATURE = "plugin_dashboard_v1"
+# The dashboard declares both kinds Ori knows. Since 0.8.0: a file tree, which
+# Ori draws on the Home's Files tab (Last saved, Tempo, Length and Tracks), and
+# the Home opens there.
+DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
 # The card's Tags field is of kind tags: a few short values per song that only
 # the owner sets, and Ori offers, adds to or removes from many songs and
 # groups by.
 PROJECT_CARD_TAGS_FIELD_FEATURE = "project_card_tags_field_v1"
+# And beside the tree, the package's own Songs page, shown as one more tab on
+# the Home. A page needs the page feature, and a page beside a tree needs the
+# pair's own as well: an Ori that knows only the first two refuses the pair as
+# invalid, and the third makes it step down to 0.9.0 instead.
+#
+# CANDIDATE, NOT A RELEASE: no Ori release advertises
+# plugin_dashboard_page_and_tree_v1 yet. Do not release this package until one
+# does; the version and the README's compatibility note move then.
+DASHBOARD_PAGE_FEATURE = "plugin_dashboard_v1"
+DASHBOARD_PAGE_AND_TREE_FEATURE = "plugin_dashboard_page_and_tree_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
-    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_PAGE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
+    HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
+    DASHBOARD_PAGE_FEATURE, DASHBOARD_PAGE_AND_TREE_FEATURE,
 )
 # The page and the two data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, and the numbers its sheet holds for them. Both are read
 # only. The page has no service, no operations, no outside hosts and no keys.
+#
+# The tree's columns and opening sort (the same guide, "A declared file tree"),
+# unchanged from 0.9.0. tempo_varies is written inside Tempo by Ori and the
+# names-group columns can never be named, so neither appears here. The package
+# ships no code for the tree.
 DASHBOARD_DIR = "dashboard"
 DASHBOARD = {
     "label": "Songs",
     "entry_asset": f"{DASHBOARD_DIR}/index.html",
     "reads": ["home.projects", "home.sheet"],
+    "file_tree": {
+        "columns": [
+            {"id": "last_saved", "label": "Last saved"},
+            {"id": "tempo_bpm", "label": "Tempo"},
+            {"id": "length_seconds", "label": "Length"},
+            {"id": "track_count", "label": "Tracks"},
+        ],
+        "sort": {"column": "last_saved", "direction": "desc"},
+    },
 }
 # The one operation each declared group grants. The page may name no other.
 DASHBOARD_OPERATIONS = ("home.projects.list", "home.sheet.rows")
@@ -470,8 +490,8 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard page and project card tags field host features, in that order")
-    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects and home.sheet) with no service, operations, hosts, keys or file tree")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page and dashboard page-and-tree host features, in that order")
+    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects and home.sheet) beside the declared file tree (Last saved, Tempo, Length, Tracks; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")

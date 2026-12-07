@@ -25,7 +25,7 @@ library, studio sessions, the studio profile and every reviewed action. This
 package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 `.github/` and `tests/` are repository tooling, not package content.
 
-## The Songs page (a trial candidate on this branch)
+## The Songs page (a candidate on this branch)
 
 `dashboard/` is the package's own page: `index.html`, `songs.css`, `songs.js`,
 `songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
@@ -33,12 +33,14 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 Home's songs (`home.projects`) and the numbers of its sheet (`home.sheet`) and
 changes nothing: Ori gives a page no way to set up, open, move or tag a song.
 
-**This branch must not be released as it stands.** Ori accepts one `dashboard`
-a package, either a page or a file tree, so the manifest here gives up the
-`0.8.0` file tree (the columns on the Home's Files tab, and the Home opening on
-that tab) to try the page. A release needs Ori to accept a page beside a tree
-first; the manifest then declares both and the version moves. Until then the
-version stays `0.9.0` and `README.md` and `RELEASE_NOTES.md` say nothing of it.
+The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
+which is unchanged: the columns on the Home's Files tab, and the Home opening
+on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`.
+
+**This branch must not be released yet.** No Ori release advertises that
+feature. Until one does, the version stays `0.9.0` and `README.md` and
+`RELEASE_NOTES.md` say nothing of the page. The release then moves the version
+and names that Ori version in the README's compatibility note.
 
 - `dashboard/songs-view.js` holds what the page says (labels, joining,
   filtering, sorting, the count line) as pure functions.
@@ -138,9 +140,10 @@ owner once the release exists, in Ori, never from here.
   `resource_workspaces_v1`, `project_card_words_v1`, from `0.6.0`
   `home_creation_name_v1`, from `0.7.0` `home_sheet_v1`, from `0.8.0`
   `plugin_dashboard_tree_v1` (the `dashboard` file tree) and, from `0.9.0`,
-  `project_card_tags_field_v1` (the card's Tags field). The Songs page trial
-  on this branch requires `plugin_dashboard_v1` in place of
-  `plugin_dashboard_tree_v1`. A new feature is
+  `project_card_tags_field_v1` (the card's Tags field). The Songs page on
+  this branch adds `plugin_dashboard_v1` (a page) and
+  `plugin_dashboard_page_and_tree_v1` (a page beside a tree), which is not in
+  an Ori release yet. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
