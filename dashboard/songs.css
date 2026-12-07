@@ -268,6 +268,29 @@ tbody th {
   overflow-wrap: anywhere;
 }
 
+/* A name that opens the song in Ori's own list: the same words, as a button. */
+.song-open {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.song-open:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.song-open:focus-visible {
+  outline-offset: 2px;
+}
+
 .song-next {
   display: block;
   color: var(--text-muted);

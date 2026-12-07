@@ -247,6 +247,35 @@ test('the count line uses the words of Ori\'s own song list', () => {
   assert.equal(view.mapLine([]), '');
 });
 
+test('the foot says what a press on a name does, or that the list is for looking', () => {
+  assert.match(view.footLine(true), /^Press a song's name to open it in Ori's song list/);
+  assert.match(view.footLine(false), /^This list is for looking\./);
+  assert.match(view.footLine(false), /use the Songs button beside Team and settings\.$/);
+});
+
+test('a song Ori did not open is explained from Ori\'s code, never its message', () => {
+  assert.equal(view.openRefusalLine('tab_not_open'), '', 'nobody is looking at a hidden page');
+  assert.equal(view.openRefusalLine('project_not_found'), "That song is no longer in this Home's list.");
+  assert.match(view.openRefusalLine('screen_busy'), /^Ori is already showing something\. Close it/);
+  assert.equal(view.openRefusalLine('press_required'), "Press the song's name to open it.");
+  assert.match(view.openRefusalLine('not_a_home'), /Music Production Home\.$/);
+  // An Ori that does not know the screen still leaves a way to the song.
+  for (const code of ['screen_not_declared', 'operation_unknown']) {
+    assert.equal(
+      view.openRefusalLine(code),
+      'This Ori cannot open a song from this page. Use the Songs button beside Team and settings.'
+    );
+  }
+  assert.equal(
+    view.openRefusalLine('service_timeout'),
+    'The song could not be opened (service_timeout). Use the Songs button beside Team and settings.'
+  );
+  assert.equal(
+    view.openRefusalLine(''),
+    'The song could not be opened. Use the Songs button beside Team and settings.'
+  );
+});
+
 test('the shown line appears only when the search or place hides songs', () => {
   assert.equal(view.shownLine(3, 8), '3 of 8 songs shown.');
   assert.equal(view.shownLine(0, 1), '0 of 1 song shown.');

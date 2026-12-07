@@ -311,9 +311,43 @@
     return shown + ' of ' + plural(total, 'song') + ' shown.';
   }
 
+  // footLine says what a press on a song's name does. A Home with no song list
+  // yet has nothing for Ori to open, so there the names are plain text.
+  function footLine(canOpen) {
+    return canOpen
+      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it."
+      : 'This list is for looking. To set up, open or organise a song, use the Songs button beside Team and settings.';
+  }
+
+  // openRefusalLine says why Ori did not show its own screen for a song, from
+  // Ori's fixed code. '' means say nothing: the page was not the one on screen,
+  // so nobody is looking at it.
+  function openRefusalLine(code) {
+    const elsewhere = ' Use the Songs button beside Team and settings.';
+    switch (code) {
+      case 'tab_not_open':
+        return '';
+      case 'project_not_found':
+        return "That song is no longer in this Home's list.";
+      case 'screen_busy':
+        return 'Ori is already showing something. Close it, then press the song again.';
+      case 'press_required':
+        return "Press the song's name to open it.";
+      case 'not_a_home':
+        return 'Songs open when this page is on a Music Production Home.';
+      case 'screen_not_declared':
+      case 'operation_unknown':
+        return 'This Ori cannot open a song from this page.' + elsewhere;
+      default:
+        return 'The song could not be opened' + (code ? ' (' + code + ').' : '.') + elsewhere;
+    }
+  }
+
   return {
     NUMBER_COLUMNS: NUMBER_COLUMNS,
     SORT_COLUMNS: SORT_COLUMNS,
+    footLine: footLine,
+    openRefusalLine: openRefusalLine,
     lastSavedLabel: lastSavedLabel,
     lengthLabel: lengthLabel,
     tempoLabel: tempoLabel,

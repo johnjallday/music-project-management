@@ -9,8 +9,10 @@
  * a column shows once a song has a value for it) and `home.labels` (the tags
  * the owner gave each song and the name of the folder it is grouped under; a
  * column shows once a song has one).
- * It changes nothing: Ori sends this page no way to set up, open, move or
- * tag a song.
+ * It changes nothing itself. A press on a song's name asks Ori to show Ori's
+ * own song list at that song (the `home.project` screen); setting a song up,
+ * opening its project, moving and tagging it all happen there, with Ori's own
+ * buttons and reviews. Ori tells this page only that the song was found.
  *
  * Every value is written with textContent: a song's name, tag or group is
  * whatever someone typed or a folder was called.
@@ -60,6 +62,10 @@
     loading: false,
     again: false,
     ended: false,
+    opening: false,
+    // What the notice above the list is about: 'load' (the list could not be
+    // read; offers Try again) or 'open' (Ori did not open a song).
+    noticeKind: '',
     query: '',
     place: 'all',
     sort: { column: 'last_saved', direction: 'desc' },
@@ -141,7 +147,9 @@
       state.initialized = projects.initialized;
       state.truncated = projects.truncated;
       state.loaded = true;
-      ui.notice.hidden = true;
+      // The list is read: a notice that it could not be is over. One about a
+      // song Ori did not open stays until the next press.
+      if (state.noticeKind === 'load') hideNotice();
       render();
     } catch (error) {
       if (!state.ended) showFailure(error);
@@ -159,6 +167,11 @@
     ui.status.hidden = !text;
   }
 
+  function hideNotice() {
+    state.noticeKind = '';
+    ui.notice.hidden = true;
+  }
+
   // Branch on Ori's fixed code, never on its message.
   function showFailure(error) {
     const code = (error && error.code) || '';
@@ -171,14 +184,49 @@
       ? 'Songs appear when this page is open on a Music Production Home.'
       : 'The songs could not be loaded' + (code ? ' (' + code + ').' : '.');
     ui.retry.hidden = notHome;
+    state.noticeKind = 'load';
     ui.notice.hidden = false;
     if (!state.loaded) showStatus('');
+  }
+
+  // A press on a song's name asks Ori to show its own screen for that song.
+  // Ori opens it only for a song this Home lists, only while this tab is the
+  // one on screen and only on a press, and says nothing of what happens there;
+  // when the person closes it, Ori's visibility message reads the list again.
+  async function openSong(id) {
+    if (state.ended || state.opening || !id) return;
+    state.opening = true;
+    if (state.noticeKind === 'open') hideNotice();
+    try {
+      await Ori.invoke('home.project.show', { id: id });
+    } catch (error) {
+      showOpenFailure(error);
+    } finally {
+      state.opening = false;
+    }
+  }
+
+  function showOpenFailure(error) {
+    const code = (error && error.code) || '';
+    if (code === 'session_invalidated' || code === 'session_unknown') {
+      endPage();
+      return;
+    }
+    const line = view.openRefusalLine(code);
+    if (!line) return;
+    ui.noticeText.textContent = line;
+    ui.retry.hidden = true;
+    state.noticeKind = 'open';
+    ui.notice.hidden = false;
+    // The list on the page is older than the Home's: read it again.
+    if (code === 'project_not_found') void load();
   }
 
   function endPage() {
     state.ended = true;
     ui.noticeText.textContent = 'Ori closed this page. Open the tab again to see your songs.';
     ui.retry.hidden = true;
+    state.noticeKind = '';
     ui.notice.hidden = false;
     ui.controls.hidden = true;
     ui.tableWrap.hidden = true;
@@ -273,7 +321,18 @@
       if (id === 'name') {
         const cell = element('th', cellClass(id));
         cell.scope = 'row';
-        cell.appendChild(element('span', 'song-name', song.name));
+        // In a Home with a song list the name is a button: it asks Ori for
+        // Ori's own screen at this song. Without a list there is nothing to
+        // open, so the name is plain text.
+        if (state.initialized) {
+          const open = element('button', 'song-name song-open', song.name);
+          open.type = 'button';
+          open.dataset.open = song.id;
+          open.title = "Open in Ori's song list";
+          cell.appendChild(open);
+        } else {
+          cell.appendChild(element('span', 'song-name', song.name));
+        }
         if (song.nextAction) cell.appendChild(element('span', 'song-next', 'Next: ' + song.nextAction));
         row.appendChild(cell);
         return;
@@ -353,9 +412,7 @@
 
     const foot = [];
     if (state.truncated) foot.push('Showing the first ' + total.toLocaleString() + ' songs.');
-    foot.push(
-      'This list is for looking. To set up, open or organise a song, use the Songs button beside Team and settings.'
-    );
+    foot.push(view.footLine(state.initialized));
     ui.foot.textContent = foot.join(' ');
     ui.foot.hidden = false;
   }
@@ -379,16 +436,24 @@
     if (state.loaded) render();
   });
 
+  ui.rows.addEventListener('click', function (event) {
+    const button = event.target.closest ? event.target.closest('[data-open]') : null;
+    if (button) void openSong(button.dataset.open);
+  });
+
   ui.retry.addEventListener('click', function () {
-    ui.notice.hidden = true;
+    hideNotice();
     void load();
   });
 
-  // Read again when the tab comes back into view, so a song set up elsewhere
-  // in the Home shows without a reload. Stop for good when Ori ends the
-  // session (the plugin was disabled or updated).
+  // Read again when the tab comes back into view, or when the person closes
+  // the screen of Ori's this page asked for, so a song set up, tagged or moved
+  // there shows without a reload. Stop for good when Ori ends the session (the
+  // plugin was disabled or updated).
   Ori.onVisibility(function (visible) {
-    if (visible) void load();
+    if (!visible) return;
+    if (state.noticeKind === 'open') hideNotice();
+    void load();
   });
   Ori.onEnded(endPage);
 

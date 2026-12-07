@@ -17,7 +17,8 @@
     "project_card_tags_field_v1",
     "plugin_dashboard_v1",
     "plugin_dashboard_page_and_tree_v1",
-    "plugin_dashboard_home_labels_v1"
+    "plugin_dashboard_home_labels_v1",
+    "plugin_dashboard_screens_v1"
   ],
   "dashboard": {
     "label": "Songs",
@@ -26,6 +27,9 @@
       "home.projects",
       "home.sheet",
       "home.labels"
+    ],
+    "screens": [
+      "home.project"
     ],
     "file_tree": {
       "columns": [
