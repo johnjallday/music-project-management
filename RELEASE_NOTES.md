@@ -1,5 +1,38 @@
 # Release notes
 
+## 0.10.0 — The Songs page
+
+- The package ships its own page (`dashboard/`), which Ori shows as a **Songs**
+  tab on the Music Production Home, in a sandboxed frame with no network. It
+  lists the Home's songs with their stage, group, tags, last save, whether each
+  is on the map and, while the Home's song details are on, tempo, length and
+  tracks; stage, group, tags and the numbers each show only when some song has
+  one. The list can be searched by name, tag or group, narrowed to the songs on
+  the map or in the library only, and sorted by a column.
+- The page only reads: the Home's songs (`home.projects`), the numbers of its
+  sheet (`home.sheet`) and each song's tags and group (`home.labels`). Ori
+  gives a page no way to set up, open, move or tag a song.
+- A press on a song's name asks Ori to show Ori's own song list at that song
+  (the `home.project` screen), and **Manage songs** asks for that list itself
+  (the `home.project_list` screen), for tags, groups and set-up of many songs
+  at once. Everything that changes a song happens there, with Ori's buttons and
+  reviews. Ori shows a screen only for a press on the page.
+- Because the page offers Ori's song list, Ori leaves its own **Songs** button
+  out of the Home's bar: the tab is the Home's one Songs entry. The other way
+  to Ori's list is **Browse songs** on Team and settings.
+- The manifest's one `dashboard` now declares the page beside the `0.8.0` file
+  tree. The tree, the Home opening on the Files tab and the columns there are
+  unchanged.
+- Requires five more Ori host features: `plugin_dashboard_v1`,
+  `plugin_dashboard_page_and_tree_v1`, `plugin_dashboard_home_labels_v1`,
+  `plugin_dashboard_screens_v1` and `plugin_dashboard_list_screen_v1`, in
+  addition to the eight `0.9.0` requires. Ori `v0.0.139` has only the first, so
+  this release needs Ori `v0.0.140` or later. `v0.0.139` and older keep using
+  `0.9.0`.
+- Nothing else changes. The Home declaration (the card, the sheet, both roles
+  and their prompts, the attachments and the profile), the skill and the
+  protocol range are byte-identical to `0.9.0`.
+
 ## 0.9.0 — Songs have tags
 
 - The project card declares a fourth field after Key, Reference tracks and Mix

@@ -1,0 +1,383 @@
+/*
+ * What the Songs page says, with no page in it: how a song's values read, how
+ * the list is joined, filtered and sorted, and the line that counts the songs
+ * on the map. Everything here is a pure function, so
+ * `node --test tests/songs-view.test.js` checks it without a browser.
+ *
+ * The page loads this file before songs.js; it defines the global `SongsView`.
+ * Under Node it is `module.exports`.
+ *
+ * The words follow Ori's own song list, so a value reads the same on the page
+ * as in the Files tab: "92", "92, varies", "3:41", "14", "3 days ago".
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SongsView = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // The stages a song moves through, in order. "unknown" is the unset state,
+  // not a claim about the song, so it has no words and sorts last.
+  const STAGES = ['idea', 'writing', 'recording', 'editing', 'mixing', 'mastering'];
+  // A status is only worth a word when it changes how the row should be read.
+  const STATUS_WORDS = { on_hold: 'On hold', complete: 'Complete', archived: 'Archived' };
+
+  const NUMBER_COLUMNS = ['tempo_bpm', 'length_seconds', 'track_count'];
+  // Tags are a set, not an order, so the Tags column does not sort.
+  const SORT_COLUMNS = ['name', 'stage', 'group', 'last_saved'].concat(NUMBER_COLUMNS);
+  // Ori keeps at most eight tags on a song.
+  const MAX_TAGS = 8;
+
+  function finite(value) {
+    return typeof value === 'number' && Number.isFinite(value);
+  }
+
+  function plural(count, word) {
+    return count + ' ' + word + (count === 1 ? '' : 's');
+  }
+
+  function savedDate(isoTime) {
+    if (typeof isoTime !== 'string' || !isoTime) return null;
+    const date = new Date(isoTime);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  // lastSavedLabel says when the song's project file was last saved, by the
+  // calendar day where the person is: "Today", "3 days ago", "Mar 2025". It is
+  // '' when Ori knows no save time.
+  function lastSavedLabel(isoTime, now) {
+    const saved = savedDate(isoTime);
+    if (!saved) return '';
+    const today = now instanceof Date ? now : new Date();
+    const days = Math.round(
+      (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+        Date.UTC(saved.getFullYear(), saved.getMonth(), saved.getDate())) /
+        86400000
+    );
+    // A file saved "in the future" (a clock that ran ahead) is still today's.
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 14) return days + ' days ago';
+    if (days < 45) return Math.floor(days / 7) + ' weeks ago';
+    if (days < 335) return plural(Math.max(1, Math.round(days / 30.44)), 'month') + ' ago';
+    return MONTHS[saved.getMonth()] + ' ' + saved.getFullYear();
+  }
+
+  // lengthLabel is m:ss, or h:mm:ss from an hour on, rounded to the second.
+  function lengthLabel(seconds) {
+    if (!finite(seconds) || seconds < 0) return '';
+    const total = Math.round(seconds);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const secs = String(total % 60).padStart(2, '0');
+    return hours > 0
+      ? hours + ':' + String(minutes).padStart(2, '0') + ':' + secs
+      : minutes + ':' + secs;
+  }
+
+  // tempoLabel is the tempo to at most one decimal, with ", varies" when the
+  // project changes tempo.
+  function tempoLabel(bpm, varies) {
+    if (!finite(bpm) || bpm <= 0) return '';
+    const rounded = Math.round(bpm * 10) / 10;
+    return String(rounded) + (varies === true ? ', varies' : '');
+  }
+
+  function countLabel(count) {
+    return finite(count) && count >= 0 ? String(Math.round(count)) : '';
+  }
+
+  function sentence(word) {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  // stageLabel is the stage in plain words, with the status only when the song
+  // is on hold, complete or archived: "Mixing", "Mixing · On hold", "On hold".
+  function stageLabel(stage, status) {
+    const parts = [];
+    if (STAGES.indexOf(stage) !== -1) parts.push(sentence(stage));
+    if (Object.prototype.hasOwnProperty.call(STATUS_WORDS, status)) parts.push(STATUS_WORDS[status]);
+    return parts.join(' · ');
+  }
+
+  // anyStage says whether a Stage column is worth showing: some song has a
+  // stage, or a status, that has words. A new list has none, and a column of
+  // dashes says nothing.
+  function anyStage(songs) {
+    return (Array.isArray(songs) ? songs : []).some(function (song) {
+      return stageLabel(song.stage, song.status) !== '';
+    });
+  }
+
+  const NUMBER_FIELDS = { tempo_bpm: 'tempo', length_seconds: 'length', track_count: 'tracks' };
+
+  // numberColumns lists the number columns worth showing, in the page's own
+  // order: the ones the Home's sheet declares and at least one song has a
+  // value for. Ori names the sheet's columns whether or not the Home's song
+  // details are on, but keeps values only while they are, so a Home with them
+  // off shows no Tempo, Length or Tracks column here, as on Ori's Files tab.
+  function numberColumns(columns, songs) {
+    const sent = {};
+    (Array.isArray(columns) ? columns : []).forEach(function (column) {
+      if (column && typeof column.id === 'string') sent[column.id] = true;
+    });
+    const list = Array.isArray(songs) ? songs : [];
+    return NUMBER_COLUMNS.filter(function (id) {
+      return (
+        sent[id] === true &&
+        list.some(function (song) {
+          return song[NUMBER_FIELDS[id]] !== null;
+        })
+      );
+    });
+  }
+
+  // anyTags and anyGroup say whether the Tags and Group columns are worth
+  // showing: some song has a tag, or is filed under a group.
+  function anyTags(songs) {
+    return (Array.isArray(songs) ? songs : []).some(function (song) {
+      return song.tags.length > 0;
+    });
+  }
+
+  function anyGroup(songs) {
+    return (Array.isArray(songs) ? songs : []).some(function (song) {
+      return song.group !== '';
+    });
+  }
+
+  // labelsById reads Ori's tags-and-groups rows: for each song its tags, as the
+  // owner typed them, and the name of the folder it is grouped under. A tag
+  // that is not text, is empty or is listed twice is dropped.
+  function labelsById(labelRows) {
+    const labels = {};
+    (Array.isArray(labelRows) ? labelRows : []).forEach(function (row) {
+      if (!row || typeof row.id !== 'string') return;
+      const tags = [];
+      (Array.isArray(row.tags) ? row.tags : []).forEach(function (tag) {
+        if (typeof tag !== 'string') return;
+        const text = tag.trim();
+        if (text && tags.indexOf(text) === -1 && tags.length < MAX_TAGS) tags.push(text);
+      });
+      labels[row.id] = { tags: tags, group: typeof row.group === 'string' ? row.group.trim() : '' };
+    });
+    return labels;
+  }
+
+  // mergeSongs joins the Home's project list with its sheet rows and its tags
+  // and groups by id. The list decides which songs there are and their order;
+  // a sheet or label row with no song is dropped.
+  function mergeSongs(projects, sheetRows, labelRows) {
+    const labels = labelsById(labelRows);
+    const cells = {};
+    (Array.isArray(sheetRows) ? sheetRows : []).forEach(function (row) {
+      if (!row || typeof row.id !== 'string') return;
+      const values = {};
+      (Array.isArray(row.cells) ? row.cells : []).forEach(function (cell) {
+        if (!cell || typeof cell.column !== 'string') return;
+        if (finite(cell.number)) values[cell.column] = cell.number;
+        else if (typeof cell.flag === 'boolean') values[cell.column] = cell.flag;
+      });
+      cells[row.id] = values;
+    });
+    const seen = {};
+    const songs = [];
+    (Array.isArray(projects) ? projects : []).forEach(function (project) {
+      if (!project || typeof project.id !== 'string' || typeof project.name !== 'string') return;
+      if (!project.id || !project.name || seen[project.id]) return;
+      seen[project.id] = true;
+      const values = cells[project.id] || {};
+      const label = labels[project.id] || { tags: [], group: '' };
+      songs.push({
+        tags: label.tags,
+        group: label.group,
+        id: project.id,
+        name: project.name,
+        stage: typeof project.stage === 'string' ? project.stage : '',
+        status: typeof project.status === 'string' ? project.status : '',
+        nextAction: typeof project.next_action === 'string' ? project.next_action : '',
+        onMap: project.connection === 'connected',
+        lastSavedAt: savedDate(project.last_saved_at) ? project.last_saved_at : '',
+        tempo: finite(values.tempo_bpm) ? values.tempo_bpm : null,
+        tempoVaries: values.tempo_varies === true,
+        length: finite(values.length_seconds) ? values.length_seconds : null,
+        tracks: finite(values.track_count) ? values.track_count : null
+      });
+    });
+    return songs;
+  }
+
+  // filterSongs keeps the songs whose name, group or one of whose tags contains
+  // the search words and that are in the chosen place: "all", "map" (has a
+  // workspace on the map) or "library" (listed only).
+  function filterSongs(songs, options) {
+    const query = String((options && options.query) || '')
+      .trim()
+      .toLowerCase();
+    const place = (options && options.place) || 'all';
+    const holds = function (text) {
+      return text.toLowerCase().indexOf(query) !== -1;
+    };
+    return songs.filter(function (song) {
+      if (place === 'map' && !song.onMap) return false;
+      if (place === 'library' && song.onMap) return false;
+      return !query || holds(song.name) || holds(song.group) || song.tags.some(holds);
+    });
+  }
+
+  function sortValue(song, column) {
+    if (column === 'stage') {
+      const index = STAGES.indexOf(song.stage);
+      return index === -1 ? null : index;
+    }
+    if (column === 'last_saved') {
+      const saved = savedDate(song.lastSavedAt);
+      return saved ? saved.getTime() : null;
+    }
+    if (column === 'tempo_bpm') return song.tempo;
+    if (column === 'length_seconds') return song.length;
+    if (column === 'track_count') return song.tracks;
+    return null;
+  }
+
+  function byName(a, b) {
+    return (
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+  }
+
+  // Groups sort by their names, like the songs; songs with no group come last
+  // in both directions, and songs in one group stay in name order.
+  function byGroup(a, b, descending) {
+    if (!a.group && !b.group) return byName(a, b);
+    if (!a.group) return 1;
+    if (!b.group) return -1;
+    const order = a.group.localeCompare(b.group, undefined, { numeric: true, sensitivity: 'base' });
+    if (order !== 0) return descending ? -order : order;
+    return byName(a, b);
+  }
+
+  // sortSongs returns a sorted copy. A song with no value for the column comes
+  // last in both directions, so turning the order round never buries the songs
+  // that have one. Ties fall back to the name.
+  function sortSongs(songs, sort) {
+    const column = sort && SORT_COLUMNS.indexOf(sort.column) !== -1 ? sort.column : 'name';
+    const descending = Boolean(sort && sort.direction === 'desc');
+    const sorted = songs.slice();
+    sorted.sort(function (a, b) {
+      if (column === 'name') return descending ? byName(b, a) : byName(a, b);
+      if (column === 'group') return byGroup(a, b, descending);
+      const left = sortValue(a, column);
+      const right = sortValue(b, column);
+      if (left === null && right === null) return byName(a, b);
+      if (left === null) return 1;
+      if (right === null) return -1;
+      if (left !== right) return descending ? right - left : left - right;
+      return byName(a, b);
+    });
+    return sorted;
+  }
+
+  // nextSort is the order after a press on a column heading: the same column
+  // turns round; a new column starts with what is most useful first (newest
+  // save, otherwise ascending).
+  function nextSort(current, column) {
+    if (SORT_COLUMNS.indexOf(column) === -1) return current;
+    if (current && current.column === column) {
+      return { column: column, direction: current.direction === 'desc' ? 'asc' : 'desc' };
+    }
+    return { column: column, direction: column === 'last_saved' ? 'desc' : 'asc' };
+  }
+
+  // mapLine counts the songs that have a workspace on the map, in the words of
+  // Ori's own song list: "1 of 8 on the map.", "All 8 on the map.".
+  function mapLine(songs) {
+    const total = songs.length;
+    if (!total) return '';
+    const onMap = songs.filter(function (song) {
+      return song.onMap;
+    }).length;
+    return onMap === total
+      ? 'All ' + total + ' on the map.'
+      : onMap + ' of ' + total + ' on the map.';
+  }
+
+  // shownLine says how many songs the search and the place choice leave, when
+  // they leave fewer than all: "3 of 8 songs shown.". It is '' otherwise.
+  function shownLine(shown, total) {
+    if (!total || shown >= total) return '';
+    return shown + ' of ' + plural(total, 'song') + ' shown.';
+  }
+
+  // footLine says what a press on a song's name does, and what Manage songs is
+  // for. A Home with no song list yet has nothing for Ori to open, so there the
+  // names are plain text. This page stands where Ori's own Songs button was:
+  // the other way to the same list is on Team and settings.
+  function footLine(canOpen) {
+    return canOpen
+      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it. Manage songs opens that list to tag, group or set up many at once."
+      : 'This list is for looking. To set up, open or organise a song, use Browse songs on Team and settings.';
+  }
+
+  // openRefusalLine says why Ori did not show its own screen, from Ori's fixed
+  // code. `what` is 'song' (one song's screen, the default) or 'list' (Ori's
+  // own song list, from Manage songs). '' means say nothing: the page was not
+  // the one on screen, so nobody is looking at it.
+  function openRefusalLine(code, what) {
+    const list = what === 'list';
+    const elsewhere = ' Use Browse songs on Team and settings.';
+    switch (code) {
+      case 'tab_not_open':
+        return '';
+      case 'project_not_found':
+        return "That song is no longer in this Home's list.";
+      case 'list_not_started':
+        return 'This Home has no song list yet.';
+      case 'screen_busy':
+        return list
+          ? 'Ori is already showing something. Close it, then press Manage songs again.'
+          : 'Ori is already showing something. Close it, then press the song again.';
+      case 'press_required':
+        return list ? "Press Manage songs to open Ori's song list." : "Press the song's name to open it.";
+      case 'not_a_home':
+        return 'Songs open when this page is on a Music Production Home.';
+      case 'screen_not_declared':
+      case 'operation_unknown':
+        return (
+          (list
+            ? 'This Ori cannot open its song list from this page.'
+            : 'This Ori cannot open a song from this page.') + elsewhere
+        );
+      default:
+        return (
+          (list ? "Ori's song list could not be opened" : 'The song could not be opened') +
+          (code ? ' (' + code + ').' : '.') +
+          elsewhere
+        );
+    }
+  }
+
+  return {
+    NUMBER_COLUMNS: NUMBER_COLUMNS,
+    SORT_COLUMNS: SORT_COLUMNS,
+    footLine: footLine,
+    openRefusalLine: openRefusalLine,
+    lastSavedLabel: lastSavedLabel,
+    lengthLabel: lengthLabel,
+    tempoLabel: tempoLabel,
+    countLabel: countLabel,
+    stageLabel: stageLabel,
+    anyStage: anyStage,
+    anyTags: anyTags,
+    anyGroup: anyGroup,
+    numberColumns: numberColumns,
+    mergeSongs: mergeSongs,
+    filterSongs: filterSongs,
+    sortSongs: sortSongs,
+    nextSort: nextSort,
+    mapLine: mapLine,
+    shownLine: shownLine
+  };
+});

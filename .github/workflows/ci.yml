@@ -19,3 +19,5 @@ jobs:
           python-version: "3.13"
       - name: Validate package
         run: python3 scripts/validate-package.py
+      - name: Test the Songs page
+        run: node --test tests/songs-view.test.js
