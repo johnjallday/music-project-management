@@ -27,8 +27,8 @@
   `plugin_dashboard_page_and_tree_v1`, `plugin_dashboard_home_labels_v1`,
   `plugin_dashboard_screens_v1` and `plugin_dashboard_list_screen_v1`, in
   addition to the eight `0.9.0` requires. Ori `v0.0.139` has only the first, so
-  this release needs an Ori release after `v0.0.139`. `v0.0.139` and older keep
-  using `0.9.0`.
+  this release needs Ori `v0.0.140` or later. `v0.0.139` and older keep using
+  `0.9.0`.
 - Nothing else changes. The Home declaration (the card, the sheet, both roles
   and their prompts, the attachments and the profile), the skill and the
   protocol range are byte-identical to `0.9.0`.

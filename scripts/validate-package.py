@@ -60,10 +60,10 @@ PROJECT_CARD_TAGS_FIELD_FEATURE = "project_card_tags_field_v1"
 # the Home's bar (one Songs entry, not two), so that screen has a feature of
 # its own as well: an Ori that knows screens but not this one steps down.
 #
-# Since 0.10.0. Ori v0.0.139 advertises none of
-# plugin_dashboard_page_and_tree_v1, plugin_dashboard_home_labels_v1,
-# plugin_dashboard_screens_v1 and plugin_dashboard_list_screen_v1; an Ori
-# release after it does, and an older Ori keeps using 0.9.0.
+# Since 0.10.0. Ori advertises plugin_dashboard_page_and_tree_v1,
+# plugin_dashboard_home_labels_v1, plugin_dashboard_screens_v1 and
+# plugin_dashboard_list_screen_v1 from v0.0.140; v0.0.139 and older keep
+# using 0.9.0.
 DASHBOARD_PAGE_FEATURE = "plugin_dashboard_v1"
 DASHBOARD_PAGE_AND_TREE_FEATURE = "plugin_dashboard_page_and_tree_v1"
 DASHBOARD_HOME_LABELS_FEATURE = "plugin_dashboard_home_labels_v1"

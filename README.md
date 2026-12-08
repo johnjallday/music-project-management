@@ -15,7 +15,7 @@ execution.
 > requires five more Ori host features (`plugin_dashboard_v1`,
 > `plugin_dashboard_page_and_tree_v1`, `plugin_dashboard_home_labels_v1`,
 > `plugin_dashboard_screens_v1` and `plugin_dashboard_list_screen_v1`), so it
-> needs an Ori release after `v0.0.139`; `v0.0.139` and older keep using
+> needs Ori `v0.0.140` or later; `v0.0.139` and older keep using
 > `0.9.0`. Version `0.9.0` gives each song **Tags**: up to eight short
 > words in the owner's own terms (hiphop, beat, melodic), declared as a fourth
 > card field of kind `tags`. Ori offers the tags a Home already uses, adds or

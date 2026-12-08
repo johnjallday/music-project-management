@@ -56,9 +56,8 @@ the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
 screen only with `plugin_dashboard_screens_v1`, and the list's screen only
 with `plugin_dashboard_list_screen_v1` as well.
 
-Ori `v0.0.139` advertises none of those four features, so `0.10.0` needs an
-Ori release after it, and `0.10.0` must not be released before that Ori
-release exists: an Ori without the features refuses the package
+Ori advertises those four features from `v0.0.140`, so `0.10.0` needs Ori
+`v0.0.140` or later: an older Ori refuses the package
 (`host_feature_unsupported`) and keeps using `0.9.0`.
 
 - `dashboard/songs-view.js` holds what the page says (labels, joining,
@@ -170,7 +169,7 @@ owner once the release exists, in Ori, never from here.
   `plugin_dashboard_screens_v1` (the page asks Ori for its own song screen)
   and `plugin_dashboard_list_screen_v1` (the page asks for Ori's song list and
   takes the place of Ori's Songs button);
-  the last four are first in the Ori release after `v0.0.139`. A new feature is
+  the last four are first in Ori `v0.0.140`. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
