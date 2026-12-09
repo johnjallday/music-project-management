@@ -1,5 +1,42 @@
 # Release notes
 
+## 0.11.0 — The Songs page shows what is missing
+
+- While the Home's songs wait to be filled in, the Songs page draws Tempo,
+  Length and Tracks empty, and one line above the list says for how many songs
+  they are not filled in yet. Before, those columns stayed hidden until a song
+  had a value, so nothing looked missing.
+- While a fill runs, the line says so and the empty cells show it; the page
+  reads again every few seconds while its tab is in view, and reads the list
+  again when the fill has ended, so the values appear with no reload. While
+  songs wait it looks again every fifteen seconds, so a fill started elsewhere
+  (Team and settings in another window, the Home's manager after a scan) shows
+  too.
+  Afterwards the line gives the counts ("7 songs filled in"). A song nothing
+  reads keeps a dash.
+- **Learn them** beside the line asks Ori to show Ori's own question about
+  reading the project files (the new `home.fill` screen): Allow records the
+  owner's yes and starts one fill, Not now records nothing. The page holds
+  none of the question's words and is told only that Ori showed it; it learns
+  what happened from its own read when the question closes. From a press only,
+  as for every screen of Ori's.
+- When filling in needs the owner first (a model, an assistant, an update), the
+  line says what kind of thing, from Ori's fixed code, and **See what to do**
+  asks Ori to show its own line and the one thing to do.
+- The foot line says "put on the map" where it said "set it up" and "set up",
+  the word Ori uses for giving a song its workspace.
+- The manifest declares the `home.fill` read and the `home.fill` screen.
+- The page reads how the filling in stands from Ori (`home.fill`): a state, how
+  many songs, a fixed code and what the last fill came to, never a song's name,
+  a path or a value. With the Home's song details switched off, on a read-only
+  Home, or where nothing fills the songs in, the page is as it was in `0.10.0`.
+- Requires a fourteenth Ori host feature, `plugin_dashboard_home_fill_v1`, so
+  this release needs an Ori release after `v0.0.140`. An older Ori keeps using
+  `0.10.0`.
+- Nothing else changes. The Home declaration, the file tree, the skill, Ori's
+  bridge (`ori-bridge.js`) and the protocol range are byte-identical to
+  `0.10.0`.
+
 ## 0.10.0 — The Songs page
 
 - The package ships its own page (`dashboard/`), which Ori shows as a **Songs**

@@ -100,6 +100,128 @@ test('a number column shows only when the sheet declares it and a song has a val
   assert.deepEqual(view.numberColumns(undefined, [song({ tempo: 92 })]), []);
 });
 
+test('while songs wait to be filled in, every declared number column shows, empty', () => {
+  const declared = [{ id: 'track_count' }, { id: 'tempo_varies' }, { id: 'length_seconds' }, { id: 'tempo_bpm' }];
+  const empty = { tempo: null, length: null, tracks: null };
+  assert.deepEqual(view.numberColumns(declared, [empty], true), ['tempo_bpm', 'length_seconds', 'track_count']);
+  assert.deepEqual(view.numberColumns(declared, [], true), ['tempo_bpm', 'length_seconds', 'track_count']);
+  // Only what the sheet declares; with no sheet to read there is nothing to draw.
+  assert.deepEqual(view.numberColumns([{ id: 'tempo_bpm' }], [empty], true), ['tempo_bpm']);
+  assert.deepEqual(view.numberColumns(undefined, [empty], true), []);
+  // Anything but true is the 0.10.0 rule.
+  assert.deepEqual(view.numberColumns(declared, [empty], 'yes'), []);
+});
+
+test('how the filling stands is read from Ori\'s fixed states only', () => {
+  assert.deepEqual(view.fillStanding({ state: 'offer', rows: 7 }), { state: 'offer', rows: 7, reason: '', last: null });
+  assert.deepEqual(view.fillStanding({ state: 'needs_owner', rows: 3, reason: 'no_model' }), {
+    state: 'needs_owner',
+    rows: 3,
+    reason: 'no_model',
+    last: null
+  });
+  assert.deepEqual(view.fillStanding({ state: 'none', last: { rows: 8, filled: 6, empty: 1, unread: 1 } }), {
+    state: 'none',
+    rows: 0,
+    reason: '',
+    last: { rows: 8, filled: 6, empty: 1, unread: 1 }
+  });
+  // Nothing to read: no answer, a state Ori never sends, a refusal's shape.
+  for (const answer of [null, undefined, {}, { state: 'done' }, { code: 'operation_unknown' }, 'none', 7]) {
+    assert.equal(view.fillStanding(answer), null, JSON.stringify(answer));
+  }
+  // Counts that are not whole and positive are none; a reason only with needs_owner;
+  // a last fill that does not add up, or while one runs, is left out.
+  assert.equal(view.fillStanding({ state: 'waiting', rows: -2 }).rows, 0);
+  assert.equal(view.fillStanding({ state: 'waiting', rows: 2.5 }).rows, 0);
+  assert.equal(view.fillStanding({ state: 'waiting', rows: 2, reason: 'no_model' }).reason, '');
+  assert.equal(view.fillStanding({ state: 'none', last: { rows: 5, filled: 2 } }).last, null);
+  assert.equal(view.fillStanding({ state: 'running', rows: 2, last: { rows: 2, filled: 2, empty: 0, unread: 0 } }).last, null);
+});
+
+test('two readings that say the same are the same, so nothing is drawn again', () => {
+  const read = answer => view.fillStanding(answer);
+  const last = { rows: 7, filled: 6, empty: 0, unread: 1 };
+  assert.equal(view.sameStanding(read({ state: 'waiting', rows: 7 }), read({ state: 'waiting', rows: 7 })), true);
+  assert.equal(view.sameStanding(read({ state: 'none', last }), read({ state: 'none', last: { ...last } })), true);
+  assert.equal(view.sameStanding(null, null), true);
+  for (const [a, b] of [
+    [{ state: 'waiting', rows: 7 }, { state: 'running', rows: 7 }],
+    [{ state: 'waiting', rows: 7 }, { state: 'waiting', rows: 6 }],
+    [{ state: 'needs_owner', rows: 2, reason: 'no_model' }, { state: 'needs_owner', rows: 2, reason: 'no_assistant' }],
+    [{ state: 'none', last }, { state: 'none', last: { ...last, filled: 7, unread: 0 } }],
+    [{ state: 'none' }, { state: 'none', last }],
+    [{ state: 'offer', rows: 7 }, null]
+  ]) {
+    assert.equal(view.sameStanding(read(a), read(b)), false, JSON.stringify([a, b]));
+  }
+});
+
+test('the empty columns show while songs wait or are being filled in', () => {
+  const standing = answer => view.fillStanding(answer);
+  for (const answer of [{ state: 'offer', rows: 7 }, { state: 'waiting', rows: 1 }, { state: 'running', rows: 7 }, { state: 'needs_owner', rows: 2, reason: 'no_model' }]) {
+    assert.equal(view.fillShowsEmpty(standing(answer)), true, JSON.stringify(answer));
+  }
+  for (const answer of [{ state: 'none' }, { state: 'needs_owner', reason: 'package_update' }, null]) {
+    assert.equal(view.fillShowsEmpty(standing(answer)), false, JSON.stringify(answer));
+  }
+  assert.equal(view.fillRunning(standing({ state: 'running', rows: 7 })), true);
+  assert.equal(view.fillRunning(standing({ state: 'waiting', rows: 7 })), false);
+  assert.equal(view.fillRunning(null), false);
+});
+
+test('the line says how many songs wait, are being filled in, or what is needed', () => {
+  const line = answer => view.fillLine(view.fillStanding(answer));
+  assert.equal(line({ state: 'offer', rows: 7 }), 'Tempo, length and tracks are not filled in for 7 songs yet.');
+  assert.equal(line({ state: 'waiting', rows: 1 }), 'Tempo, length and tracks are not filled in for 1 song yet.');
+  assert.equal(line({ state: 'waiting', rows: 1200 }), 'Tempo, length and tracks are not filled in for 1200 songs yet.');
+  assert.equal(line({ state: 'running', rows: 7 }), 'Tempo, length and tracks are being filled in for 7 songs…');
+  assert.equal(line({ state: 'running' }), 'Tempo, length and tracks are being filled in…');
+  assert.equal(
+    line({ state: 'needs_owner', rows: 3, reason: 'no_model' }),
+    "Tempo, length and tracks can't be filled in for 3 songs until your assistant has a model."
+  );
+  assert.equal(
+    line({ state: 'needs_owner', rows: 3, reason: 'no_assistant' }),
+    "Tempo, length and tracks can't be filled in for 3 songs until an assistant is added to do it."
+  );
+  assert.equal(
+    line({ state: 'needs_owner', rows: 3, reason: 'assistant_missing' }),
+    "Tempo, length and tracks can't be filled in for 3 songs until the assistant is added again."
+  );
+  assert.equal(
+    line({ state: 'needs_owner', rows: 2, reason: 'plugin_update' }),
+    "Tempo, length and tracks can't be filled in for 2 songs until a plugin is updated."
+  );
+  assert.equal(
+    line({ state: 'needs_owner', reason: 'package_update' }),
+    "Tempo, length and tracks can't be filled in until an update is reviewed."
+  );
+  assert.equal(line({ state: 'needs_owner', rows: 2 }), "Tempo, length and tracks can't be filled in for 2 songs yet.");
+  // Quiet, or nothing to read: no line, and the page is as it was in 0.10.0.
+  assert.equal(line({ state: 'none' }), '');
+  assert.equal(view.fillLine(null), '');
+});
+
+test('afterwards the line gives the counts, never calling an empty song filled in', () => {
+  const after = last => view.fillLine(view.fillStanding({ state: 'none', last }));
+  assert.equal(after({ rows: 7, filled: 7, empty: 0, unread: 0 }), '7 songs filled in.');
+  assert.equal(after({ rows: 1, filled: 1, empty: 0, unread: 0 }), '1 song filled in.');
+  assert.equal(
+    after({ rows: 8, filled: 6, empty: 1, unread: 1 }),
+    '6 of 8 songs filled in · 1 had nothing to fill in · 1 could not be read.'
+  );
+  assert.equal(after({ rows: 2, filled: 0, empty: 2, unread: 0 }), 'Nothing to fill in was found in 2 songs.');
+  assert.equal(after({ rows: 3, filled: 0, empty: 2, unread: 1 }), 'Nothing to fill in was found in 2 of 3 songs · 1 could not be read.');
+  assert.equal(after({ rows: 4, filled: 0, empty: 0, unread: 4 }), '0 of 4 songs filled in · 4 could not be read.');
+  // What still waits follows what the last fill came to.
+  assert.equal(
+    view.fillLine(view.fillStanding({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } })),
+    '6 of 7 songs filled in · 1 could not be read. Tempo, length and tracks are not filled in for 1 song yet.'
+  );
+  assert.equal(view.fillResult(null), '');
+});
+
 const projects = [
   { id: 'a', name: 'Album-10', stage: 'mixing', status: 'active', connection: 'connected', last_saved_at: savedOn(2026, 12, 1), next_action: 'Bounce stems' },
   { id: 'b', name: 'Album-2', stage: 'unknown', status: 'unknown', connection: 'catalog_only', last_saved_at: savedOn(2026, 12, 6) },
@@ -249,7 +371,11 @@ test('the count line uses the words of Ori\'s own song list', () => {
 
 test('the foot says what a press on a name and Manage songs do, or that the list is for looking', () => {
   assert.match(view.footLine(true), /^Press a song's name to open it in Ori's song list/);
-  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or set up many at once\.$/);
+  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or put many on the map at once\.$/);
+  assert.match(view.footLine(true), /where you put it on the map, open its project or organise it\./);
+  assert.match(view.footLine(false), /To put a song on the map, open or organise it,/);
+  // The owner's word for giving a song its workspace (2026-12-08).
+  assert.doesNotMatch(view.footLine(true) + view.footLine(false), /set (it )?up/);
   assert.match(view.footLine(false), /^This list is for looking\./);
   // Ori leaves its own Songs button out while this page is there: the other
   // way to the same list is on Team and settings.
@@ -308,6 +434,41 @@ test('Manage songs that Ori did not open is explained in its own words', () => {
     view.openRefusalLine('', 'list'),
     "Ori's song list could not be opened. Use Browse songs on Team and settings."
   );
+});
+
+test('Learn them shows while songs wait; See what to do while something is needed; nothing else', () => {
+  const ask = answer => view.fillAsk(view.fillStanding(answer));
+  assert.equal(ask({ state: 'offer', rows: 7 }), 'Learn them');
+  assert.equal(ask({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } }), 'Learn them');
+  assert.equal(ask({ state: 'needs_owner', rows: 3, reason: 'no_model' }), 'See what to do');
+  assert.equal(ask({ state: 'needs_owner', reason: 'package_update' }), 'See what to do');
+  for (const answer of [{ state: 'running', rows: 7 }, { state: 'none', last: { rows: 7, filled: 7, empty: 0, unread: 0 } }, { state: 'none' }, { state: 'waiting' }, null]) {
+    assert.equal(ask(answer), '', JSON.stringify(answer));
+  }
+});
+
+test("Ori's question that was not shown is explained from Ori's code, never its message", () => {
+  for (const code of ['tab_not_open', 'nothing_to_fill']) assert.equal(view.openRefusalLine(code, 'fill'), '', code);
+  assert.equal(view.openRefusalLine('press_required', 'fill'), "Press Learn them to see Ori's question.");
+  assert.equal(
+    view.openRefusalLine('screen_busy', 'fill'),
+    'Ori is already showing something. Close it, then press Learn them again.'
+  );
+  assert.match(view.openRefusalLine('not_a_home', 'fill'), /Music Production Home\.$/);
+  for (const code of ['screen_not_declared', 'operation_unknown']) {
+    assert.equal(
+      view.openRefusalLine(code, 'fill'),
+      'This Ori cannot ask from this page. Use Team and settings to fill in the songs.'
+    );
+  }
+  assert.equal(
+    view.openRefusalLine('service_timeout', 'fill'),
+    "Ori's question could not be shown (service_timeout). Use Team and settings to fill in the songs."
+  );
+  // The page never words Ori's question itself.
+  for (const code of ['press_required', 'screen_busy', 'operation_unknown', '']) {
+    assert.doesNotMatch(view.openRefusalLine(code, 'fill'), /Allow|reads tempo|audio/);
+  }
 });
 
 test('the shown line appears only when the search or place hides songs', () => {

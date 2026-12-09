@@ -117,7 +117,9 @@
   // value for. Ori names the sheet's columns whether or not the Home's song
   // details are on, but keeps values only while they are, so a Home with them
   // off shows no Tempo, Length or Tracks column here, as on Ori's Files tab.
-  function numberColumns(columns, songs) {
+  // With showEmpty (songs are waiting to be filled in, fillShowsEmpty) every
+  // declared one shows, empty, so what is missing can be seen.
+  function numberColumns(columns, songs, showEmpty) {
     const sent = {};
     (Array.isArray(columns) ? columns : []).forEach(function (column) {
       if (column && typeof column.id === 'string') sent[column.id] = true;
@@ -126,9 +128,10 @@
     return NUMBER_COLUMNS.filter(function (id) {
       return (
         sent[id] === true &&
-        list.some(function (song) {
-          return song[NUMBER_FIELDS[id]] !== null;
-        })
+        (showEmpty === true ||
+          list.some(function (song) {
+            return song[NUMBER_FIELDS[id]] !== null;
+          }))
       );
     });
   }
@@ -311,21 +314,181 @@
     return shown + ' of ' + plural(total, 'song') + ' shown.';
   }
 
+  // How the filling in stands, from Ori's `home.fill.status` read (Ori's
+  // docs/plugin-dashboards.md, "Filling in a Base's projects"): a state, how
+  // many songs, a fixed code, and what the last fill came to. Never a name.
+  const FILL_STATES = ['none', 'offer', 'waiting', 'running', 'needs_owner'];
+  const WHAT = 'Tempo, length and tracks';
+
+  function count(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+  }
+
+  // fillStanding reads Ori's answer, or is null when there is none to read: an
+  // Ori that does not answer it, a refusal, or a state Ori never sends. The
+  // page then stays as it was before it could read this.
+  function fillStanding(answer) {
+    if (!answer || typeof answer !== 'object' || FILL_STATES.indexOf(answer.state) === -1) return null;
+    const standing = {
+      state: answer.state,
+      rows: answer.state === 'none' ? 0 : count(answer.rows),
+      reason: answer.state === 'needs_owner' && typeof answer.reason === 'string' ? answer.reason : '',
+      last: null
+    };
+    const last = answer.last;
+    if (last && typeof last === 'object' && answer.state !== 'running') {
+      const rows = count(last.rows);
+      const filled = count(last.filled);
+      const empty = count(last.empty);
+      const unread = count(last.unread);
+      if (rows && filled + empty + unread === rows) {
+        standing.last = { rows: rows, filled: filled, empty: empty, unread: unread };
+      }
+    }
+    return standing;
+  }
+
+  // sameStanding says two readings of how the filling stands say the same, so
+  // the page has nothing to draw again.
+  function sameStanding(a, b) {
+    if (!a || !b) return !a && !b;
+    const lastA = a.last || {};
+    const lastB = b.last || {};
+    return (
+      a.state === b.state &&
+      a.rows === b.rows &&
+      a.reason === b.reason &&
+      Boolean(a.last) === Boolean(b.last) &&
+      lastA.rows === lastB.rows &&
+      lastA.filled === lastB.filled &&
+      lastA.empty === lastB.empty &&
+      lastA.unread === lastB.unread
+    );
+  }
+
+  // fillRunning says a fill is running now, so the page reads again soon.
+  function fillRunning(standing) {
+    return Boolean(standing && standing.state === 'running');
+  }
+
+  // fillShowsEmpty says songs are waiting to be filled in, or are being filled
+  // in now: Tempo, Length and Tracks are then drawn, empty where there is no
+  // value yet.
+  function fillShowsEmpty(standing) {
+    if (!standing) return false;
+    if (standing.state === 'offer' || standing.state === 'waiting' || standing.state === 'running') return true;
+    return standing.state === 'needs_owner' && standing.rows > 0;
+  }
+
+  // fillResult is what the last fill came to, in the words of Ori's own song
+  // list: "7 songs filled in", "6 of 8 songs filled in · 1 had nothing to fill
+  // in · 1 could not be read". A song read with nothing in it is never called
+  // filled in.
+  function fillResult(last) {
+    if (!last || !last.rows) return '';
+    const parts = [];
+    if (last.empty && !last.filled) {
+      parts.push(
+        'Nothing to fill in was found in ' +
+          (last.empty === last.rows ? plural(last.rows, 'song') : last.empty + ' of ' + plural(last.rows, 'song'))
+      );
+    } else {
+      parts.push(
+        (last.filled === last.rows ? plural(last.rows, 'song') : last.filled + ' of ' + plural(last.rows, 'song')) +
+          ' filled in'
+      );
+      if (last.empty) parts.push(last.empty + ' had nothing to fill in');
+    }
+    if (last.unread) parts.push(last.unread + ' could not be read');
+    return parts.join(' · ');
+  }
+
+  // Why the songs cannot be filled in until the owner does something, from
+  // Ori's fixed code. Ori's own screen says exactly what and offers it.
+  const NEEDS_OWNER = {
+    no_model: 'until your assistant has a model',
+    no_assistant: 'until an assistant is added to do it',
+    assistant_missing: 'until the assistant is added again',
+    plugin_update: 'until a plugin is updated',
+    package_update: 'until an update is reviewed'
+  };
+
+  // fillAsk is the button beside the line, or '' for none: it asks Ori to show
+  // Ori's own question (or, when something is needed first, Ori's own line and
+  // its one action). The page holds none of Ori's words; it only asks. Nothing
+  // is offered while a fill runs or when nothing waits.
+  function fillAsk(standing) {
+    if (!standing) return '';
+    if (standing.state === 'offer' || standing.state === 'waiting') return standing.rows ? 'Learn them' : '';
+    if (standing.state === 'needs_owner') return 'See what to do';
+    return '';
+  }
+
+  // fillLine is the one line above the list, or '' when there is nothing to
+  // say (and the page is as it was before it could read this).
+  function fillLine(standing) {
+    if (!standing) return '';
+    const songs = function (n) {
+      return plural(n, 'song');
+    };
+    const done = fillResult(standing.last);
+    const after = done ? done + '. ' : '';
+    switch (standing.state) {
+      case 'running':
+        return WHAT + ' are being filled in' + (standing.rows ? ' for ' + songs(standing.rows) : '') + '…';
+      case 'offer':
+      case 'waiting':
+        return standing.rows ? after + WHAT + ' are not filled in for ' + songs(standing.rows) + ' yet.' : done ? done + '.' : '';
+      case 'needs_owner': {
+        const why = Object.prototype.hasOwnProperty.call(NEEDS_OWNER, standing.reason)
+          ? ' ' + NEEDS_OWNER[standing.reason]
+          : ' yet';
+        return after + WHAT + " can't be filled in" + (standing.rows ? ' for ' + songs(standing.rows) : '') + why + '.';
+      }
+      default:
+        return done ? done + '.' : '';
+    }
+  }
+
   // footLine says what a press on a song's name does, and what Manage songs is
   // for. A Home with no song list yet has nothing for Ori to open, so there the
   // names are plain text. This page stands where Ori's own Songs button was:
   // the other way to the same list is on Team and settings.
   function footLine(canOpen) {
     return canOpen
-      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it. Manage songs opens that list to tag, group or set up many at once."
-      : 'This list is for looking. To set up, open or organise a song, use Browse songs on Team and settings.';
+      ? "Press a song's name to open it in Ori's song list, where you put it on the map, open its project or organise it. Manage songs opens that list to tag, group or put many on the map at once."
+      : 'This list is for looking. To put a song on the map, open or organise it, use Browse songs on Team and settings.';
+  }
+
+  // fillRefusalLine says why Ori did not show its question about filling in,
+  // from Ori's fixed code. '' means say nothing: the page was not the one on
+  // screen, or there is nothing to ask now (the page reads again).
+  function fillRefusalLine(code) {
+    switch (code) {
+      case 'tab_not_open':
+      case 'nothing_to_fill':
+        return '';
+      case 'press_required':
+        return "Press Learn them to see Ori's question.";
+      case 'screen_busy':
+        return 'Ori is already showing something. Close it, then press Learn them again.';
+      case 'not_a_home':
+        return 'Songs are filled in when this page is on a Music Production Home.';
+      case 'screen_not_declared':
+      case 'operation_unknown':
+        return 'This Ori cannot ask from this page. Use Team and settings to fill in the songs.';
+      default:
+        return "Ori's question could not be shown" + (code ? ' (' + code + ').' : '.') + ' Use Team and settings to fill in the songs.';
+    }
   }
 
   // openRefusalLine says why Ori did not show its own screen, from Ori's fixed
-  // code. `what` is 'song' (one song's screen, the default) or 'list' (Ori's
-  // own song list, from Manage songs). '' means say nothing: the page was not
-  // the one on screen, so nobody is looking at it.
+  // code. `what` is 'song' (one song's screen, the default), 'list' (Ori's
+  // own song list, from Manage songs) or 'fill' (Ori's question about filling
+  // in, from Learn them). '' means say nothing: the page was not the one on
+  // screen, so nobody is looking at it.
   function openRefusalLine(code, what) {
+    if (what === 'fill') return fillRefusalLine(code);
     const list = what === 'list';
     const elsewhere = ' Use Browse songs on Team and settings.';
     switch (code) {
@@ -378,6 +541,13 @@
     sortSongs: sortSongs,
     nextSort: nextSort,
     mapLine: mapLine,
-    shownLine: shownLine
+    shownLine: shownLine,
+    fillStanding: fillStanding,
+    sameStanding: sameStanding,
+    fillRunning: fillRunning,
+    fillShowsEmpty: fillShowsEmpty,
+    fillResult: fillResult,
+    fillLine: fillLine,
+    fillAsk: fillAsk
   };
 });

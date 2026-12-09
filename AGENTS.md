@@ -31,14 +31,23 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 `dashboard/` is the package's own page, from `0.10.0`: `index.html`, `songs.css`, `songs.js`,
 `songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
 **Songs** tab on the Home, in a sandboxed frame with no network. It reads the
-Home's songs (`home.projects`), the numbers of its sheet (`home.sheet`) and
-each song's tags and group (`home.labels`), and changes nothing itself: Ori
+Home's songs (`home.projects`), the numbers of its sheet (`home.sheet`),
+each song's tags and group (`home.labels`) and, from `0.11.0`, how the filling
+in of tempo, length and tracks stands (`home.fill`: a state and counts, never a
+name), and changes nothing itself: Ori
 gives a page no way to set up, open, move or tag a song. A press on a song's
 name asks Ori to show Ori's own song list at that song (the `home.project`
 screen, `home.project.show`); everything that changes a song happens there,
 with Ori's buttons and reviews. Ori tells the page only that the song was
 found, and tells it to read again when the person closes that screen. In a
 Home with no song list yet the names are plain text.
+
+From `0.11.0`, while songs wait to be filled in, **Learn them** beside the
+fill line asks Ori to show Ori's own question about reading the project files
+(the `home.fill` screen, `home.fill.show`). The page holds none of that
+question's words and never answers it: Ori draws it and owns Allow and Not
+now, tells the page only that it was shown, and the page learns the result
+from its own `home.fill` read when it is told it is in view again.
 
 **Manage songs** asks for that list itself (the `home.project_list` screen,
 `home.project_list.show`), for tags, groups and set-up of many songs at once.
@@ -65,7 +74,7 @@ Ori advertises those four features from `v0.0.140`, so `0.10.0` needs Ori
   functions. `node --test tests/songs-view.test.js` checks it, and CI runs it.
 - `dashboard/songs.js` is the page itself: it reads, draws and listens.
 - The page writes every value with `textContent`. The validator pins the
-  folder's exact files, the bridge's digest, the three reads and the two
+  folder's exact files, the bridge's digest, the four reads and the three
   screens, and refuses inline code, the network, storage and HTML built from
   data.
 - Branch on Ori's fixed codes, never its messages. A page must ask for the
@@ -107,7 +116,7 @@ node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the thirteen required host features, the `dashboard` page
+(`PLUGIN_VERSION`), the fourteen required host features, the `dashboard` page
 and its files, the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Home,
 exactly two roles, the stages, the reflection bounds, the two REAPER
@@ -169,7 +178,9 @@ owner once the release exists, in Ori, never from here.
   `plugin_dashboard_screens_v1` (the page asks Ori for its own song screen)
   and `plugin_dashboard_list_screen_v1` (the page asks for Ori's song list and
   takes the place of Ori's Songs button);
-  the last four are first in Ori `v0.0.140`. A new feature is
+  the last four are first in Ori `v0.0.140`. From `0.11.0` the page's read of
+  how the filling in stands adds `plugin_dashboard_home_fill_v1`, first in an
+  Ori release after `v0.0.140`. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
