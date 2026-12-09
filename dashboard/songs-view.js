@@ -348,6 +348,24 @@
     return standing;
   }
 
+  // sameStanding says two readings of how the filling stands say the same, so
+  // the page has nothing to draw again.
+  function sameStanding(a, b) {
+    if (!a || !b) return !a && !b;
+    const lastA = a.last || {};
+    const lastB = b.last || {};
+    return (
+      a.state === b.state &&
+      a.rows === b.rows &&
+      a.reason === b.reason &&
+      Boolean(a.last) === Boolean(b.last) &&
+      lastA.rows === lastB.rows &&
+      lastA.filled === lastB.filled &&
+      lastA.empty === lastB.empty &&
+      lastA.unread === lastB.unread
+    );
+  }
+
   // fillRunning says a fill is running now, so the page reads again soon.
   function fillRunning(standing) {
     return Boolean(standing && standing.state === 'running');
@@ -490,6 +508,7 @@
     mapLine: mapLine,
     shownLine: shownLine,
     fillStanding: fillStanding,
+    sameStanding: sameStanding,
     fillRunning: fillRunning,
     fillShowsEmpty: fillShowsEmpty,
     fillResult: fillResult,

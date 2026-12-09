@@ -31,6 +31,10 @@
   const PAGE_SIZE = 50; // Ori's limit for one Home read.
   const MAX_PAGES = 20; // 1,000 songs; beyond that the page says it stopped.
   const FOLLOW_MS = 3000; // How often a running fill is read again, while in view.
+  // How often waiting songs are looked at again, while in view: a fill may be
+  // started elsewhere (Team and settings in another window, the Home's manager
+  // after a scan) while this page is open.
+  const WATCH_MS = 15000;
 
   const HEADINGS = {
     name: 'Name',
@@ -196,26 +200,27 @@
     }
   }
 
-  // While a fill runs, read how it stands again every few seconds, but only
-  // while the tab is in view. When it is no longer running, read the whole
-  // list again: the values it filled in are there now.
+  // While a fill runs, read how it stands again every few seconds; while songs
+  // wait, now and then. Only while the tab is in view. When it is no longer
+  // what it was, read the whole list again: the values a fill filled in are
+  // there now.
   function follow() {
     clearTimeout(state.followTimer);
     state.followTimer = 0;
-    if (state.ended || !state.visible || !view.fillRunning(state.fill)) return;
+    if (state.ended || !state.visible) return;
+    const running = view.fillRunning(state.fill);
+    if (!running && !view.fillShowsEmpty(state.fill)) return;
     state.followTimer = setTimeout(async function () {
       state.followTimer = 0;
       if (state.ended || !state.visible) return;
       const fill = await readFill();
       if (state.ended) return;
-      if (view.fillRunning(fill)) {
-        state.fill = fill;
-        renderFill();
+      if (view.sameStanding(fill, state.fill)) {
         follow();
         return;
       }
       void load();
-    }, FOLLOW_MS);
+    }, running ? FOLLOW_MS : WATCH_MS);
   }
 
   // The line above the list, from how the filling in stands.

@@ -8,7 +8,10 @@
   had a value, so nothing looked missing.
 - While a fill runs, the line says so and the empty cells show it; the page
   reads again every few seconds while its tab is in view, and reads the list
-  again when the fill has ended, so the values appear with no reload.
+  again when the fill has ended, so the values appear with no reload. While
+  songs wait it looks again every fifteen seconds, so a fill started elsewhere
+  (Team and settings in another window, the Home's manager after a scan) shows
+  too.
   Afterwards the line gives the counts ("7 songs filled in"). A song nothing
   reads keeps a dash.
 - When filling in needs the owner first (a model, an assistant, an update), the

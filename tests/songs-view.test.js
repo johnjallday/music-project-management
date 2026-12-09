@@ -139,6 +139,24 @@ test('how the filling stands is read from Ori\'s fixed states only', () => {
   assert.equal(view.fillStanding({ state: 'running', rows: 2, last: { rows: 2, filled: 2, empty: 0, unread: 0 } }).last, null);
 });
 
+test('two readings that say the same are the same, so nothing is drawn again', () => {
+  const read = answer => view.fillStanding(answer);
+  const last = { rows: 7, filled: 6, empty: 0, unread: 1 };
+  assert.equal(view.sameStanding(read({ state: 'waiting', rows: 7 }), read({ state: 'waiting', rows: 7 })), true);
+  assert.equal(view.sameStanding(read({ state: 'none', last }), read({ state: 'none', last: { ...last } })), true);
+  assert.equal(view.sameStanding(null, null), true);
+  for (const [a, b] of [
+    [{ state: 'waiting', rows: 7 }, { state: 'running', rows: 7 }],
+    [{ state: 'waiting', rows: 7 }, { state: 'waiting', rows: 6 }],
+    [{ state: 'needs_owner', rows: 2, reason: 'no_model' }, { state: 'needs_owner', rows: 2, reason: 'no_assistant' }],
+    [{ state: 'none', last }, { state: 'none', last: { ...last, filled: 7, unread: 0 } }],
+    [{ state: 'none' }, { state: 'none', last }],
+    [{ state: 'offer', rows: 7 }, null]
+  ]) {
+    assert.equal(view.sameStanding(read(a), read(b)), false, JSON.stringify([a, b]));
+  }
+});
+
 test('the empty columns show while songs wait or are being filled in', () => {
   const standing = answer => view.fillStanding(answer);
   for (const answer of [{ state: 'offer', rows: 7 }, { state: 'waiting', rows: 1 }, { state: 'running', rows: 7 }, { state: 'needs_owner', rows: 2, reason: 'no_model' }]) {
