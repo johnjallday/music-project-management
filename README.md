@@ -5,7 +5,15 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.10.0` adds the package's own **Songs** page: a
+> **Compatibility:** version `0.11.0` lets the **Songs** page show what is
+> missing: while songs wait to be filled in, Tempo, Length and Tracks are drawn
+> empty with one line above the list that says for how many; while they are
+> being filled in it says so and the values appear with no reload; afterwards
+> it gives the counts. The page reads how the filling in stands from Ori
+> (`home.fill`: a state and counts, never a name) and still changes nothing.
+> It requires a fourteenth Ori host feature, `plugin_dashboard_home_fill_v1`,
+> so it needs an Ori release after `v0.0.140`; an older Ori keeps using
+> `0.10.0`. Version `0.10.0` adds the package's own **Songs** page: a
 > tab on the Music Production Home that lists the Home's songs with their
 > stage, group, tags, last save, tempo, length and tracks and whether each is
 > on the map, with a search and sorting. The page only reads. A press on a song's name, or on **Manage

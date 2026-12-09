@@ -117,7 +117,9 @@
   // value for. Ori names the sheet's columns whether or not the Home's song
   // details are on, but keeps values only while they are, so a Home with them
   // off shows no Tempo, Length or Tracks column here, as on Ori's Files tab.
-  function numberColumns(columns, songs) {
+  // With showEmpty (songs are waiting to be filled in, fillShowsEmpty) every
+  // declared one shows, empty, so what is missing can be seen.
+  function numberColumns(columns, songs, showEmpty) {
     const sent = {};
     (Array.isArray(columns) ? columns : []).forEach(function (column) {
       if (column && typeof column.id === 'string') sent[column.id] = true;
@@ -126,9 +128,10 @@
     return NUMBER_COLUMNS.filter(function (id) {
       return (
         sent[id] === true &&
-        list.some(function (song) {
-          return song[NUMBER_FIELDS[id]] !== null;
-        })
+        (showEmpty === true ||
+          list.some(function (song) {
+            return song[NUMBER_FIELDS[id]] !== null;
+          }))
       );
     });
   }
@@ -311,6 +314,113 @@
     return shown + ' of ' + plural(total, 'song') + ' shown.';
   }
 
+  // How the filling in stands, from Ori's `home.fill.status` read (Ori's
+  // docs/plugin-dashboards.md, "Filling in a Base's projects"): a state, how
+  // many songs, a fixed code, and what the last fill came to. Never a name.
+  const FILL_STATES = ['none', 'offer', 'waiting', 'running', 'needs_owner'];
+  const WHAT = 'Tempo, length and tracks';
+
+  function count(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+  }
+
+  // fillStanding reads Ori's answer, or is null when there is none to read: an
+  // Ori that does not answer it, a refusal, or a state Ori never sends. The
+  // page then stays as it was before it could read this.
+  function fillStanding(answer) {
+    if (!answer || typeof answer !== 'object' || FILL_STATES.indexOf(answer.state) === -1) return null;
+    const standing = {
+      state: answer.state,
+      rows: answer.state === 'none' ? 0 : count(answer.rows),
+      reason: answer.state === 'needs_owner' && typeof answer.reason === 'string' ? answer.reason : '',
+      last: null
+    };
+    const last = answer.last;
+    if (last && typeof last === 'object' && answer.state !== 'running') {
+      const rows = count(last.rows);
+      const filled = count(last.filled);
+      const empty = count(last.empty);
+      const unread = count(last.unread);
+      if (rows && filled + empty + unread === rows) {
+        standing.last = { rows: rows, filled: filled, empty: empty, unread: unread };
+      }
+    }
+    return standing;
+  }
+
+  // fillRunning says a fill is running now, so the page reads again soon.
+  function fillRunning(standing) {
+    return Boolean(standing && standing.state === 'running');
+  }
+
+  // fillShowsEmpty says songs are waiting to be filled in, or are being filled
+  // in now: Tempo, Length and Tracks are then drawn, empty where there is no
+  // value yet.
+  function fillShowsEmpty(standing) {
+    if (!standing) return false;
+    if (standing.state === 'offer' || standing.state === 'waiting' || standing.state === 'running') return true;
+    return standing.state === 'needs_owner' && standing.rows > 0;
+  }
+
+  // fillResult is what the last fill came to, in the words of Ori's own song
+  // list: "7 songs filled in", "6 of 8 songs filled in · 1 had nothing to fill
+  // in · 1 could not be read". A song read with nothing in it is never called
+  // filled in.
+  function fillResult(last) {
+    if (!last || !last.rows) return '';
+    const parts = [];
+    if (last.empty && !last.filled) {
+      parts.push(
+        'Nothing to fill in was found in ' +
+          (last.empty === last.rows ? plural(last.rows, 'song') : last.empty + ' of ' + plural(last.rows, 'song'))
+      );
+    } else {
+      parts.push(
+        (last.filled === last.rows ? plural(last.rows, 'song') : last.filled + ' of ' + plural(last.rows, 'song')) +
+          ' filled in'
+      );
+      if (last.empty) parts.push(last.empty + ' had nothing to fill in');
+    }
+    if (last.unread) parts.push(last.unread + ' could not be read');
+    return parts.join(' · ');
+  }
+
+  // Why the songs cannot be filled in until the owner does something, from
+  // Ori's fixed code. Ori's own screen says exactly what and offers it.
+  const NEEDS_OWNER = {
+    no_model: 'until your assistant has a model',
+    no_assistant: 'until an assistant is added to do it',
+    assistant_missing: 'until the assistant is added again',
+    plugin_update: 'until a plugin is updated',
+    package_update: 'until an update is reviewed'
+  };
+
+  // fillLine is the one line above the list, or '' when there is nothing to
+  // say (and the page is as it was before it could read this).
+  function fillLine(standing) {
+    if (!standing) return '';
+    const songs = function (n) {
+      return plural(n, 'song');
+    };
+    const done = fillResult(standing.last);
+    const after = done ? done + '. ' : '';
+    switch (standing.state) {
+      case 'running':
+        return WHAT + ' are being filled in' + (standing.rows ? ' for ' + songs(standing.rows) : '') + '…';
+      case 'offer':
+      case 'waiting':
+        return standing.rows ? after + WHAT + ' are not filled in for ' + songs(standing.rows) + ' yet.' : done ? done + '.' : '';
+      case 'needs_owner': {
+        const why = Object.prototype.hasOwnProperty.call(NEEDS_OWNER, standing.reason)
+          ? ' ' + NEEDS_OWNER[standing.reason]
+          : ' yet';
+        return after + WHAT + " can't be filled in" + (standing.rows ? ' for ' + songs(standing.rows) : '') + why + '.';
+      }
+      default:
+        return done ? done + '.' : '';
+    }
+  }
+
   // footLine says what a press on a song's name does, and what Manage songs is
   // for. A Home with no song list yet has nothing for Ori to open, so there the
   // names are plain text. This page stands where Ori's own Songs button was:
@@ -378,6 +488,11 @@
     sortSongs: sortSongs,
     nextSort: nextSort,
     mapLine: mapLine,
-    shownLine: shownLine
+    shownLine: shownLine,
+    fillStanding: fillStanding,
+    fillRunning: fillRunning,
+    fillShowsEmpty: fillShowsEmpty,
+    fillResult: fillResult,
+    fillLine: fillLine
   };
 });
