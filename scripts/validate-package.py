@@ -83,10 +83,11 @@ REQUIRED_HOST_FEATURES = (
 )
 # The page and the four data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, the numbers its sheet holds for them, their tags and
-# groups, and how the filling in stands. All are read only. The two screens of
-# Ori's it may ask for are a project's (Ori's own song list, opened at the
-# song) and the project list's (that list itself). The page has no service, no
-# operations, no outside hosts and no keys.
+# groups, and how the filling in stands. All are read only. The three screens
+# of Ori's it may ask for are a project's (Ori's own song list, opened at the
+# song), the project list's (that list itself) and, since 0.11.0, Ori's own
+# question about filling in the songs (Learn them). The page has no service,
+# no operations, no outside hosts and no keys.
 #
 # The tree's columns and opening sort (the same guide, "A declared file tree"),
 # unchanged from 0.9.0. tempo_varies is written inside Tempo by Ori and the
@@ -97,7 +98,7 @@ DASHBOARD = {
     "label": "Songs",
     "entry_asset": f"{DASHBOARD_DIR}/index.html",
     "reads": ["home.projects", "home.sheet", "home.labels", "home.fill"],
-    "screens": ["home.project", "home.project_list"],
+    "screens": ["home.project", "home.project_list", "home.fill"],
     "file_tree": {
         "columns": [
             {"id": "last_saved", "label": "Last saved"},
@@ -112,7 +113,7 @@ DASHBOARD = {
 # screen grants. The page may name no other.
 DASHBOARD_OPERATIONS = (
     "home.projects.list", "home.sheet.rows", "home.labels.rows", "home.fill.status", "home.project.show",
-    "home.project_list.show",
+    "home.project_list.show", "home.fill.show",
 )
 # The page's files, exactly. Ori serves the whole folder to the frame, so a
 # file that is not listed here is not reviewed and must not ship.
@@ -523,7 +524,7 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
     require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens and dashboard list-screen host features, in that order")
-    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project and home.project_list screens) beside the declared file tree (Last saved, Tempo, Length, Tracks; newest save first), with no service, operations, hosts or keys")
+    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved, Tempo, Length, Tracks; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")

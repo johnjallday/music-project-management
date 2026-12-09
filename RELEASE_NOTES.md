@@ -14,8 +14,18 @@
   too.
   Afterwards the line gives the counts ("7 songs filled in"). A song nothing
   reads keeps a dash.
+- **Learn them** beside the line asks Ori to show Ori's own question about
+  reading the project files (the new `home.fill` screen): Allow records the
+  owner's yes and starts one fill, Not now records nothing. The page holds
+  none of the question's words and is told only that Ori showed it; it learns
+  what happened from its own read when the question closes. From a press only,
+  as for every screen of Ori's.
 - When filling in needs the owner first (a model, an assistant, an update), the
-  line says what kind of thing, from Ori's fixed code.
+  line says what kind of thing, from Ori's fixed code, and **See what to do**
+  asks Ori to show its own line and the one thing to do.
+- The foot line says "put on the map" where it said "set it up" and "set up",
+  the word Ori uses for giving a song its workspace.
+- The manifest declares the `home.fill` read and the `home.fill` screen.
 - The page reads how the filling in stands from Ori (`home.fill`): a state, how
   many songs, a fixed code and what the last fill came to, never a song's name,
   a path or a value. With the Home's song details switched off, on a read-only

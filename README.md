@@ -9,8 +9,12 @@ execution.
 > missing: while songs wait to be filled in, Tempo, Length and Tracks are drawn
 > empty with one line above the list that says for how many; while they are
 > being filled in it says so and the values appear with no reload; afterwards
-> it gives the counts. The page reads how the filling in stands from Ori
-> (`home.fill`: a state and counts, never a name) and still changes nothing.
+> it gives the counts. **Learn them** beside the line asks Ori to show Ori's
+> own question about reading the project files (the `home.fill` screen), where
+> the owner answers Allow or Not now; the page holds none of its words. The
+> page reads how the filling in stands from Ori (`home.fill`: a state and
+> counts, never a name) and still changes nothing. Its foot line says "put on
+> the map" where it said "set up".
 > It requires a fourteenth Ori host feature, `plugin_dashboard_home_fill_v1`,
 > so it needs an Ori release after `v0.0.140`; an older Ori keeps using
 > `0.10.0`. Version `0.10.0` adds the package's own **Songs** page: a
@@ -244,16 +248,16 @@ python3 scripts/validate-package.py
 node --test tests/songs-view.test.js
 ```
 
-The validator checks manifest identity and versions, the thirteen required Ori
+The validator checks manifest identity and versions, the fourteen required Ori
 host features, the closed Home, Home profile, project card and attachment
 declarations (the REAPER Song project team, then the REAPER Studio resource
 workspace), the Songs page (its exact files, Ori's bridge copied unchanged,
-the three reads and two screens it may ask for, and no inline code, network,
+the four reads and three screens it may ask for, and no inline code, network,
 storage or HTML built from data), the canonical skill path and frontmatter,
 the guidance phrases and byte budgets, path containment, and the absence of
 project/runtime components. It does not install the package or access user
 state. The second command tests what the page says: its labels, filtering,
-sorting and count line.
+sorting, count line and the line about filling in the songs.
 
 ## Review scenarios
 

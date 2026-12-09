@@ -413,6 +413,17 @@
     package_update: 'until an update is reviewed'
   };
 
+  // fillAsk is the button beside the line, or '' for none: it asks Ori to show
+  // Ori's own question (or, when something is needed first, Ori's own line and
+  // its one action). The page holds none of Ori's words; it only asks. Nothing
+  // is offered while a fill runs or when nothing waits.
+  function fillAsk(standing) {
+    if (!standing) return '';
+    if (standing.state === 'offer' || standing.state === 'waiting') return standing.rows ? 'Learn them' : '';
+    if (standing.state === 'needs_owner') return 'See what to do';
+    return '';
+  }
+
   // fillLine is the one line above the list, or '' when there is nothing to
   // say (and the page is as it was before it could read this).
   function fillLine(standing) {
@@ -445,15 +456,39 @@
   // the other way to the same list is on Team and settings.
   function footLine(canOpen) {
     return canOpen
-      ? "Press a song's name to open it in Ori's song list, where you set it up, open its project or organise it. Manage songs opens that list to tag, group or set up many at once."
-      : 'This list is for looking. To set up, open or organise a song, use Browse songs on Team and settings.';
+      ? "Press a song's name to open it in Ori's song list, where you put it on the map, open its project or organise it. Manage songs opens that list to tag, group or put many on the map at once."
+      : 'This list is for looking. To put a song on the map, open or organise it, use Browse songs on Team and settings.';
+  }
+
+  // fillRefusalLine says why Ori did not show its question about filling in,
+  // from Ori's fixed code. '' means say nothing: the page was not the one on
+  // screen, or there is nothing to ask now (the page reads again).
+  function fillRefusalLine(code) {
+    switch (code) {
+      case 'tab_not_open':
+      case 'nothing_to_fill':
+        return '';
+      case 'press_required':
+        return "Press Learn them to see Ori's question.";
+      case 'screen_busy':
+        return 'Ori is already showing something. Close it, then press Learn them again.';
+      case 'not_a_home':
+        return 'Songs are filled in when this page is on a Music Production Home.';
+      case 'screen_not_declared':
+      case 'operation_unknown':
+        return 'This Ori cannot ask from this page. Use Team and settings to fill in the songs.';
+      default:
+        return "Ori's question could not be shown" + (code ? ' (' + code + ').' : '.') + ' Use Team and settings to fill in the songs.';
+    }
   }
 
   // openRefusalLine says why Ori did not show its own screen, from Ori's fixed
-  // code. `what` is 'song' (one song's screen, the default) or 'list' (Ori's
-  // own song list, from Manage songs). '' means say nothing: the page was not
-  // the one on screen, so nobody is looking at it.
+  // code. `what` is 'song' (one song's screen, the default), 'list' (Ori's
+  // own song list, from Manage songs) or 'fill' (Ori's question about filling
+  // in, from Learn them). '' means say nothing: the page was not the one on
+  // screen, so nobody is looking at it.
   function openRefusalLine(code, what) {
+    if (what === 'fill') return fillRefusalLine(code);
     const list = what === 'list';
     const elsewhere = ' Use Browse songs on Team and settings.';
     switch (code) {
@@ -512,6 +547,7 @@
     fillRunning: fillRunning,
     fillShowsEmpty: fillShowsEmpty,
     fillResult: fillResult,
-    fillLine: fillLine
+    fillLine: fillLine,
+    fillAsk: fillAsk
   };
 });

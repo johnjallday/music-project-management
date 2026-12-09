@@ -42,6 +42,13 @@ with Ori's buttons and reviews. Ori tells the page only that the song was
 found, and tells it to read again when the person closes that screen. In a
 Home with no song list yet the names are plain text.
 
+From `0.11.0`, while songs wait to be filled in, **Learn them** beside the
+fill line asks Ori to show Ori's own question about reading the project files
+(the `home.fill` screen, `home.fill.show`). The page holds none of that
+question's words and never answers it: Ori draws it and owns Allow and Not
+now, tells the page only that it was shown, and the page learns the result
+from its own `home.fill` read when it is told it is in view again.
+
 **Manage songs** asks for that list itself (the `home.project_list` screen,
 `home.project_list.show`), for tags, groups and set-up of many songs at once.
 Because the page may ask for it, Ori leaves its own **Songs** button out of the
@@ -67,7 +74,7 @@ Ori advertises those four features from `v0.0.140`, so `0.10.0` needs Ori
   functions. `node --test tests/songs-view.test.js` checks it, and CI runs it.
 - `dashboard/songs.js` is the page itself: it reads, draws and listens.
 - The page writes every value with `textContent`. The validator pins the
-  folder's exact files, the bridge's digest, the four reads and the two
+  folder's exact files, the bridge's digest, the four reads and the three
   screens, and refuses inline code, the network, storage and HTML built from
   data.
 - Branch on Ori's fixed codes, never its messages. A page must ask for the

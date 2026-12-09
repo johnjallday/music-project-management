@@ -33,7 +33,8 @@
     ],
     "screens": [
       "home.project",
-      "home.project_list"
+      "home.project_list",
+      "home.fill"
     ],
     "file_tree": {
       "columns": [

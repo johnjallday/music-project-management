@@ -412,6 +412,29 @@ tbody th {
   margin: 0;
 }
 
+/* Learn them: asks Ori to show Ori's own question. */
+.fill-ask {
+  height: 2rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fill-ask:hover {
+  filter: brightness(1.08);
+}
+
+.fill-ask:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
 /* The columns songs are waiting for. */
 thead th.col-waiting {
   color: var(--accent-text);

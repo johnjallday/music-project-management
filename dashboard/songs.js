@@ -13,7 +13,8 @@
  * how many songs and a fixed code, never a name). While songs wait it draws
  * Tempo, Length and Tracks empty with one line above the list; while a fill
  * runs it says so, reads again every few seconds, and reads the list again
- * when the fill has ended, so the values appear with no reload.
+ * when the fill has ended, so the values appear with no reload. Learn them
+ * asks Ori to show Ori's own question about it (the `home.fill` screen).
  * It changes nothing itself. A press on a song's name asks Ori to show Ori's
  * own song list at that song (the `home.project` screen); setting a song up,
  * opening its project, moving and tagging it all happen there, with Ori's own
@@ -61,6 +62,7 @@
     status: $('[data-status]'),
     fill: $('[data-fill]'),
     fillText: $('[data-fill-text]'),
+    fillAsk: $('[data-fill-ask]'),
     tableWrap: $('[data-table-wrap]'),
     headRow: $('[data-head-row]'),
     rows: $('[data-rows]'),
@@ -223,12 +225,37 @@
     }, running ? FOLLOW_MS : WATCH_MS);
   }
 
-  // The line above the list, from how the filling in stands.
+  // The line above the list, from how the filling in stands, and the button
+  // that asks Ori for its question.
   function renderFill() {
     const line = state.loaded && state.songs.length ? view.fillLine(state.fill) : '';
     if (ui.fillText.textContent !== line) ui.fillText.textContent = line;
     ui.fill.hidden = !line;
     ui.fill.dataset.state = state.fill ? state.fill.state : '';
+    const ask = line ? view.fillAsk(state.fill) : '';
+    if (ui.fillAsk.textContent !== ask) ui.fillAsk.textContent = ask;
+    ui.fillAsk.hidden = !ask;
+  }
+
+  // Learn them asks Ori to show Ori's own question about filling in the
+  // songs, under the rules of every screen of Ori's: this tab on screen and a
+  // press. Ori draws every word of it and owns every button that grants; the
+  // page is told only that it was shown. When the person closes it, Ori's
+  // visibility message reads how the filling stands again, and a fill started
+  // there is followed from that read.
+  async function askFill() {
+    if (state.ended || state.opening) return;
+    state.opening = true;
+    if (state.noticeKind === 'open') hideNotice();
+    try {
+      await Ori.invoke('home.fill.show', {});
+    } catch (error) {
+      showOpenFailure(error, 'fill');
+      // Nothing to ask any more: answered elsewhere, or the details are off.
+      if (error && error.code === 'nothing_to_fill') void load();
+    } finally {
+      state.opening = false;
+    }
   }
 
   function showStatus(text) {
@@ -554,13 +581,17 @@
     void manageSongs();
   });
 
+  ui.fillAsk.addEventListener('click', function () {
+    void askFill();
+  });
+
   ui.retry.addEventListener('click', function () {
     hideNotice();
     void load();
   });
 
   // Read again when the tab comes back into view, or when the person closes
-  // the screen of Ori's this page asked for, so a song set up, tagged or moved
+  // the screen of Ori's this page asked for, so a song put on the map, tagged or moved
   // there shows without a reload. Stop for good when Ori ends the session (the
   // plugin was disabled or updated).
   Ori.onVisibility(function (visible) {

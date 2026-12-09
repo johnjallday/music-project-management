@@ -371,7 +371,11 @@ test('the count line uses the words of Ori\'s own song list', () => {
 
 test('the foot says what a press on a name and Manage songs do, or that the list is for looking', () => {
   assert.match(view.footLine(true), /^Press a song's name to open it in Ori's song list/);
-  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or set up many at once\.$/);
+  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or put many on the map at once\.$/);
+  assert.match(view.footLine(true), /where you put it on the map, open its project or organise it\./);
+  assert.match(view.footLine(false), /To put a song on the map, open or organise it,/);
+  // The owner's word for giving a song its workspace (2026-12-08).
+  assert.doesNotMatch(view.footLine(true) + view.footLine(false), /set (it )?up/);
   assert.match(view.footLine(false), /^This list is for looking\./);
   // Ori leaves its own Songs button out while this page is there: the other
   // way to the same list is on Team and settings.
@@ -430,6 +434,41 @@ test('Manage songs that Ori did not open is explained in its own words', () => {
     view.openRefusalLine('', 'list'),
     "Ori's song list could not be opened. Use Browse songs on Team and settings."
   );
+});
+
+test('Learn them shows while songs wait; See what to do while something is needed; nothing else', () => {
+  const ask = answer => view.fillAsk(view.fillStanding(answer));
+  assert.equal(ask({ state: 'offer', rows: 7 }), 'Learn them');
+  assert.equal(ask({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } }), 'Learn them');
+  assert.equal(ask({ state: 'needs_owner', rows: 3, reason: 'no_model' }), 'See what to do');
+  assert.equal(ask({ state: 'needs_owner', reason: 'package_update' }), 'See what to do');
+  for (const answer of [{ state: 'running', rows: 7 }, { state: 'none', last: { rows: 7, filled: 7, empty: 0, unread: 0 } }, { state: 'none' }, { state: 'waiting' }, null]) {
+    assert.equal(ask(answer), '', JSON.stringify(answer));
+  }
+});
+
+test("Ori's question that was not shown is explained from Ori's code, never its message", () => {
+  for (const code of ['tab_not_open', 'nothing_to_fill']) assert.equal(view.openRefusalLine(code, 'fill'), '', code);
+  assert.equal(view.openRefusalLine('press_required', 'fill'), "Press Learn them to see Ori's question.");
+  assert.equal(
+    view.openRefusalLine('screen_busy', 'fill'),
+    'Ori is already showing something. Close it, then press Learn them again.'
+  );
+  assert.match(view.openRefusalLine('not_a_home', 'fill'), /Music Production Home\.$/);
+  for (const code of ['screen_not_declared', 'operation_unknown']) {
+    assert.equal(
+      view.openRefusalLine(code, 'fill'),
+      'This Ori cannot ask from this page. Use Team and settings to fill in the songs.'
+    );
+  }
+  assert.equal(
+    view.openRefusalLine('service_timeout', 'fill'),
+    "Ori's question could not be shown (service_timeout). Use Team and settings to fill in the songs."
+  );
+  // The page never words Ori's question itself.
+  for (const code of ['press_required', 'screen_busy', 'operation_unknown', '']) {
+    assert.doesNotMatch(view.openRefusalLine(code, 'fill'), /Allow|reads tempo|audio/);
+  }
 });
 
 test('the shown line appears only when the search or place hides songs', () => {
