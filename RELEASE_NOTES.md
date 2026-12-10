@@ -1,5 +1,36 @@
 # Release notes
 
+## 0.12.0 — Music Production Base
+
+- The type of workspace is called **Music Production Base** where it said
+  Music Production Home: its name (`station_name`) and description, the hiring
+  title and description, the unavailable message and the Sample Library
+  Manager's description say Base.
+- Both role prompts say Base where they said Home: "Music Production Base",
+  "Base-owned catalog" and "The Base shows only counts and freshness". Nothing
+  else in either prompt changes, and both keep every boundary phrase.
+- The skill says Base in its six current references to the Home; its byte size
+  is unchanged.
+- The Songs page says Base in what it shows ("No songs in this Base yet.",
+  "This Base has no song list yet.", "That song is no longer in this Base's
+  list.", and the lines for a page that is not open on a Music Production
+  Base) and in its comments. What it reads, the screens it may ask for and
+  Ori's codes it branches on (`not_a_home`) are unchanged, as is Ori's bridge
+  (`ori-bridge.js`).
+- An existing Base moves to these words only through Ori's reviewed package
+  upgrade, which lists each old and new line. It renames no workspace, folder,
+  agent or song, including a workspace whose own name is "Music Production
+  Home". A new Base is still proposed the name "Music Production"
+  (`default_home_name`).
+- Requires a fifteenth Ori host feature, `home_display_words_v1`, so this
+  release needs Ori `v0.0.142` or later. An older Ori refuses it and
+  keeps using `0.11.0`.
+- Nothing else changes. The program id, role ids and labels, the bound skill,
+  the Base schema and version (1/1), the stages, the reflection bounds, the
+  profile, the project card, the sheet, the two REAPER attachments, the
+  `dashboard` declaration and the protocol range are byte-identical to
+  `0.11.0`.
+
 ## 0.11.0 — The Songs page shows what is missing
 
 - While the Home's songs wait to be filled in, the Songs page draws Tempo,

@@ -15,8 +15,8 @@ skill. Four files and one folder are the product:
 | --- | --- |
 | `skills/music-project-management/SKILL.md` | The portable Portfolio Manager workflow |
 | `.claude-plugin/plugin.json` | Portable identity: name, version, skill discovery |
-| `.ori-plugin/plugin.json` | The Music Production Home declaration that Ori installs |
-| `dashboard/` | The Songs page Ori shows as a tab on the Home (from `0.10.0`) |
+| `.ori-plugin/plugin.json` | The Music Production Base declaration that Ori installs |
+| `dashboard/` | The Songs page Ori shows as a tab on the Base (from `0.10.0`) |
 | `scripts/validate-package.py` | The package check; CI runs it and the page's tests |
 
 There is no runtime, MCP server, blueprint, setup quest, filesystem grant or
@@ -30,8 +30,8 @@ package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
 
 `dashboard/` is the package's own page, from `0.10.0`: `index.html`, `songs.css`, `songs.js`,
 `songs-view.js` and Ori's `ori-bridge.js`, copied unchanged. Ori shows it as a
-**Songs** tab on the Home, in a sandboxed frame with no network. It reads the
-Home's songs (`home.projects`), the numbers of its sheet (`home.sheet`),
+**Songs** tab on the Base, in a sandboxed frame with no network. It reads the
+Base's songs (`home.projects`), the numbers of its sheet (`home.sheet`),
 each song's tags and group (`home.labels`) and, from `0.11.0`, how the filling
 in of tempo, length and tracks stands (`home.fill`: a state and counts, never a
 name), and changes nothing itself: Ori
@@ -40,7 +40,7 @@ name asks Ori to show Ori's own song list at that song (the `home.project`
 screen, `home.project.show`); everything that changes a song happens there,
 with Ori's buttons and reviews. Ori tells the page only that the song was
 found, and tells it to read again when the person closes that screen. In a
-Home with no song list yet the names are plain text.
+Base with no song list yet the names are plain text.
 
 From `0.11.0`, while songs wait to be filled in, **Learn them** beside the
 fill line asks Ori to show Ori's own question about reading the project files
@@ -52,14 +52,14 @@ from its own `home.fill` read when it is told it is in view again.
 **Manage songs** asks for that list itself (the `home.project_list` screen,
 `home.project_list.show`), for tags, groups and set-up of many songs at once.
 Because the page may ask for it, Ori leaves its own **Songs** button out of the
-Home's bar: this tab is the Home's one Songs entry (the owner's choice,
+Base's bar: this tab is the Base's one Songs entry (the owner's choice,
 2026-12-07). So the button must stay on the page and stay visible whenever the
-Home has a song list, and the page's words must never send anyone to "the
+Base has a song list, and the page's words must never send anyone to "the
 Songs button"; the other way to Ori's list is **Browse songs** on Team and
 settings.
 
 The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
-which is unchanged: the columns on the Home's Files tab, and the Home opening
+which is unchanged: the columns on the Base's Files tab, and the Base opening
 on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
 the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
 screen only with `plugin_dashboard_screens_v1`, and the list's screen only
@@ -116,9 +116,9 @@ node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the fourteen required host features, the `dashboard` page
+(`PLUGIN_VERSION`), the fifteen required host features, the `dashboard` page
 and its files, the Home identity
-(`music-producer-assistant`, the station name, the default name of a new Home,
+(`music-producer-assistant`, the station name, the default name of a new Base,
 exactly two roles, the stages, the reflection bounds, the two REAPER
 attachments, the four-row `home_profile`, the `project_card` words and its
 four fields in order (Ori's Home upgrade accepts only fields appended at the
@@ -180,7 +180,11 @@ owner once the release exists, in Ori, never from here.
   takes the place of Ori's Songs button);
   the last four are first in Ori `v0.0.140`. From `0.11.0` the page's read of
   how the filling in stands adds `plugin_dashboard_home_fill_v1`, first in an
-  Ori release after `v0.0.140`. A new feature is
+  Ori release after `v0.0.140`. From `0.12.0` the type's display words
+  (station name and description, hiring words, unavailable message, role
+  descriptions) say Base, which adds `home_display_words_v1`: Ori moves an
+  existing Base to new display words only through its reviewed upgrade, and
+  renames no workspace. First in Ori `v0.0.142`. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.

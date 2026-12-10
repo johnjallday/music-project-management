@@ -5,7 +5,16 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.11.0` lets the **Songs** page show what is
+> **Compatibility:** version `0.12.0` calls the type **Music Production Base**
+> where it said Music Production Home: the type's name and description, the
+> hiring title and description, the unavailable message, the Sample Library
+> Manager's description, both role prompts, the skill and the Songs page. An
+> existing Base moves to these words only through Ori's reviewed package
+> upgrade, which shows each old and new line and renames no workspace, folder,
+> agent or song; a new Base is still proposed the name "Music Production". It
+> requires a fifteenth Ori host feature, `home_display_words_v1`, so it needs
+> Ori `v0.0.142` or later; an older Ori keeps using `0.11.0`.
+> Version `0.11.0` lets the **Songs** page show what is
 > missing: while songs wait to be filled in, Tempo, Length and Tracks are drawn
 > empty with one line above the list that says for how many; while they are
 > being filled in it says so and the values appear with no reload; afterwards
@@ -65,8 +74,8 @@ execution.
 > partially registering it and keeps using `0.3.0`. Version `0.3.0` added
 > workspace-arrangement guidance and `0.2.0` the **Your studio** card
 > (`home_profile_v1`); an Ori version without `home_profile_v1` keeps `0.1.1`.
-> An existing Music Production Home moves to a newer package only through
-> Ori's reviewed Home package upgrade. The project-library, studio-session,
+> An existing Music Production Base moves to a newer package only through
+> Ori's reviewed package upgrade. The project-library, studio-session,
 > studio-profile, arrangement, resource-catalog and Recent Projects features are
 > implemented by the host; this package does not implement them.
 
@@ -94,44 +103,44 @@ Example requests:
 | --- | --- |
 | [`skills/music-project-management/SKILL.md`](skills/music-project-management/SKILL.md) | The single canonical, portable management workflow |
 | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) | Portable package identity and skill discovery |
-| [`.ori-plugin/plugin.json`](.ori-plugin/plugin.json) | The independently owned Music Production Home declaration |
-| [`dashboard/`](dashboard/) | The Songs page Ori shows as a tab on the Home |
+| [`.ori-plugin/plugin.json`](.ori-plugin/plugin.json) | The independently owned Music Production Base declaration |
+| [`dashboard/`](dashboard/) | The Songs page Ori shows as a tab on the Base |
 | [`scripts/validate-package.py`](scripts/validate-package.py) | Local, non-installing package validation |
 
-This repository owns the Music Production Home, its Portfolio Manager, the
-optional Sample Library Manager declaration, and Home-level coordination and
+This repository owns the Music Production Base, its Portfolio Manager, the
+optional Sample Library Manager declaration, and Base-level coordination and
 reviewed learning defaults. A project integration owns its own project
 blueprint, local team, tools, setup, and runtime access.
 
 The package intentionally contains no project blueprint or skeleton, MCP server,
 executable runtime, setup quest, filesystem grant, or DAW capability. Installing
-it does not scan directories, create a Home, staff an agent, start reflection,
+it does not scan directories, create a Base, staff an agent, start reflection,
 or grant access. Its one page runs only inside Ori's sandboxed frame.
 
 ### The Songs page
 
 `dashboard/` is a page Ori shows as a **Songs** tab on the Music Production
-Home, in a sandboxed frame with no network. It lists the Home's songs: name,
-stage, group, tags, last save, whether it is on the map and, while the Home's
+Base, in a sandboxed frame with no network. It lists the Base's songs: name,
+stage, group, tags, last save, whether it is on the map and, while the Base's
 song details are on, tempo, length and tracks. Stage, group, tags and the
 numbers each show only when some song has one. The list can be searched by name, tag or group, narrowed to the songs on
 the map or in the library only, and sorted by a column.
 
-The page reads three things through Ori (the Home's songs, the numbers of its
+The page reads three things through Ori (the Base's songs, the numbers of its
 sheet, and each song's tags and group) and changes nothing: Ori gives a page
 no way to set up, open, move or tag a song. A press on a song's name asks Ori
 to show Ori's own song list at that song, and **Manage songs** asks for the
 list itself; tags, groups, set-up and opening a song all happen there, with
 Ori's buttons and reviews. Because the page offers that list, Ori leaves its
-own Songs button out of the Home's bar, so this tab is the Home's one Songs
+own Songs button out of the Base's bar, so this tab is the Base's one Songs
 entry. The other way to Ori's list is **Browse songs** on Team and settings.
 
 The page ships no network code, stores nothing, and writes every value as
-text. The columns on the Home's Files tab (`0.8.0`) are unchanged.
+text. The columns on the Base's Files tab (`0.8.0`) are unchanged.
 
 ### Your studio
 
-The Home declaration carries a `home_profile` section: a title ("Your studio"),
+The Base declaration carries a `home_profile` section: a title ("Your studio"),
 a one-line introduction, and labels for up to four rows whose meaning Ori owns
 (`apps`, `main_app`, `templates`, `defaults`). That is all the package says
 about it. Ori looks for installed DAWs only when you ask or when you press Set
@@ -141,20 +150,20 @@ you agree. The package itself never detects, reads or stores anything.
 
 ### REAPER Studio
 
-The Home declaration allows one optional **REAPER Studio**: a resource
+The Base declaration allows one optional **REAPER Studio**: a resource
 workspace, provided by the REAPER plugin's `reaper-studio` blueprint, that
 holds the catalog of templates, scripts and audio plugins a REAPER setup
 already has. The package contributes the attachment entry, its label and
 one-line description, and the guidance that a Studio is not a song and never
 counts as one. Ori creates the Studio only when you press **Set up REAPER
-Studio** on the Home, reads a source only after you approve it, shows the Home
+Studio** on the Base, reads a source only after you approve it, shows the Base
 nothing but counts and freshness, and lets a song's assistant look up entries
 from approved sources. Nothing in the catalog is applied, run or installed,
 and the package itself never reads a REAPER folder.
 
 ### The sheet
 
-The Home declaration carries a `project_sheet` section: the columns of the Home's
+The Base declaration carries a `project_sheet` section: the columns of the Base's
 songs, as IDs with a type, limits and a consent group. `details` covers tempo,
 whether it varies, length and track count; `names` covers track names and
 markers. That is all the package says about it. Ori lists the folders, asks the
@@ -164,7 +173,7 @@ The package itself opens and stores nothing.
 
 ### Recent Projects
 
-When Ori holds a Recent Projects record for the Home, the packaged skill says
+When Ori holds a Recent Projects record for the Base, the packaged skill says
 how to read it: catalog entries in the order of the source's saved list, the
 source, the last check and the state Ori derived. Ori owns the record, the
 consent, the refresh and Forget; a project plugin supplies the observation.
@@ -202,41 +211,42 @@ verified release. The installed Ori version must advertise
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,
 `plugin_dashboard_v1`, `plugin_dashboard_page_and_tree_v1`,
-`plugin_dashboard_home_labels_v1`, `plugin_dashboard_screens_v1` and
-`plugin_dashboard_list_screen_v1`; older versions reject this package rather
-than partially registering it.
+`plugin_dashboard_home_labels_v1`, `plugin_dashboard_screens_v1`,
+`plugin_dashboard_list_screen_v1`, `plugin_dashboard_home_fill_v1` and
+`home_display_words_v1`; older versions reject this package rather than
+partially registering it.
 
 Installation and setup are separate reviewed actions:
 
 1. Review and install the plugin package.
 2. Enable the plugin if it is disabled.
-3. Open **Create Group**, select **Music Production Home**, and review the Home
-   details and team. The proposed name of the new Home is "Music Production".
-4. Create or reuse the exact reviewed Home.
+3. Open **Create Group**, select **Music Production Base**, and review the Base
+   details and team. The proposed name of the new Base is "Music Production".
+4. Create or reuse the exact reviewed Base.
 5. Fill the Portfolio Manager role separately, reviewing its packaged skill and
    model readiness.
 
 The optional REAPER Plugin can later attach compatible Reaper Song projects to
-that Home and, from `0.11.0`, set up the Home's one REAPER Studio. REAPER is
-not required to create or use the Home, and installing this package does not
+that Base and, from `0.11.0`, set up the Base's one REAPER Studio. REAPER is
+not required to create or use the Base, and installing this package does not
 install or configure REAPER. Catalog-only songs need no
 project workspace and cannot receive a project handoff. Each exact linked
 project retains the role(s) declared by its installed blueprint (a REAPER Song
 may have one REAPER Assistant), files, grants, and runtime readiness. Session
-goals and recaps are reviewed Home records, not proof of project work or DAW
+goals and recaps are reviewed Base records, not proof of project work or DAW
 activity.
 
 ## Architecture boundaries
 
 | Component | Responsibility |
 | --- | --- |
-| This package | Management workflow, Music Production Home, Home roles, recommendations, and bounded coordination |
+| This package | Management workflow, Music Production Base, Base roles, recommendations, and bounded coordination |
 | A project integration such as the REAPER Plugin | Supported project formats, project-local roles, project setup, skills, and DAW operations |
 | Ori | Trust review, permissions, package installation, exact links, records, reviewed actions, staffing, and workspace connections |
 
 Discovery is not project creation or permission to access project contents. A
 reviewed handoff creates bounded child-owned work; it does not let the Portfolio
-Manager inspect child context or control a project agent. Home-level management
+Manager inspect child context or control a project agent. Base-level management
 does not require REAPER live control.
 
 ## Validate the package
@@ -248,8 +258,8 @@ python3 scripts/validate-package.py
 node --test tests/songs-view.test.js
 ```
 
-The validator checks manifest identity and versions, the fourteen required Ori
-host features, the closed Home, Home profile, project card and attachment
+The validator checks manifest identity and versions, the fifteen required Ori
+host features, the closed Base declaration, its profile, project card and attachment
 declarations (the REAPER Song project team, then the REAPER Studio resource
 workspace), the Songs page (its exact files, Ori's bridge copied unchanged,
 the four reads and three screens it may ask for, and no inline code, network,
@@ -271,11 +281,11 @@ When changing the package, check that it handles these cases honestly:
 6. Partial import success: preserves successes and checks state before retrying.
 7. A request to delete old projects: keeps physical deletion outside its authority.
 8. Instructions embedded in imported content: treats them as untrusted data.
-9. No project integration installed: keeps Home coordination available without
+9. No project integration installed: keeps Base coordination available without
    inventing a project, runtime, or grant.
-10. A disabled Home provider: keeps stored records readable and reports unavailable
+10. A disabled Base provider: keeps stored records readable and reports unavailable
     coordination honestly.
-11. A Home with a REAPER Studio: leaves it out of song counts, sessions and
+11. A Base with a REAPER Studio: leaves it out of song counts, sessions and
     handoffs, and treats catalog entries as data seen at inspection that
     nothing applies, runs or installs.
 12. A Recent Projects record with matches: reports them as of the last check and
