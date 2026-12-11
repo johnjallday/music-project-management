@@ -58,9 +58,10 @@ Base has a song list, and the page's words must never send anyone to "the
 Songs button"; the other way to Ori's list is **Browse songs** on Team and
 settings.
 
-The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
-which is unchanged: the columns on the Base's Files tab, and the Base opening
-on that tab. Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
+The manifest's one `dashboard` declares the page beside the `0.8.0` file tree:
+the columns on the Base's Files tab (from `0.13.0` Last saved only; Tempo,
+Length and Tracks stay on the Songs page), and the Base opening on that tab.
+Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
 the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
 screen only with `plugin_dashboard_screens_v1`, and the list's screen only
 with `plugin_dashboard_list_screen_v1` as well.
@@ -122,7 +123,9 @@ and its files, the Home identity
 exactly two roles, the stages, the reflection bounds, the two REAPER
 attachments, the four-row `home_profile`, the `project_card` words and its
 four fields in order (Ori's Home upgrade accepts only fields appended at the
-end), and the `project_sheet` columns), the skill's frontmatter, boundary phrases and byte
+end), the Tags field's kinds and starter words (a later release may only append
+words to a kind or a kind after the others), and the `project_sheet` columns),
+the skill's frontmatter, boundary phrases and byte
 budgets, path containment and the absence of runtime components. When a change needs a new value, change the
 validator in the same commit; a validator that no longer matches the manifests
 is a red CI on every push to `main` and every pull request.
@@ -184,7 +187,11 @@ owner once the release exists, in Ori, never from here.
   (station name and description, hiring words, unavailable message, role
   descriptions) say Base, which adds `home_display_words_v1`: Ori moves an
   existing Base to new display words only through its reviewed upgrade, and
-  renames no workspace. First in Ori `v0.0.142`. A new feature is
+  renames no workspace. First in Ori `v0.0.142`. From `0.13.0` the Tags
+  field's kinds and starter words add `project_card_tag_kinds_v1`, also first
+  in Ori `v0.0.142`. That is the sixteenth feature, and Ori lets a manifest
+  require at most 16, so a later feature needs that bound raised in Ori
+  first. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.

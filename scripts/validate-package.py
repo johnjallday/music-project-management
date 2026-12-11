@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.12.0"
+PLUGIN_VERSION = "0.13.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -84,13 +84,20 @@ DASHBOARD_HOME_FILL_FEATURE = "plugin_dashboard_home_fill_v1"
 # nothing else outside role prompts and skill text. Ori v0.0.142 is the first
 # release to advertise it; an older Ori keeps using 0.11.0.
 HOME_DISPLAY_WORDS_FEATURE = "home_display_words_v1"
+# Since 0.13.0. The Tags field declares kinds (Genre, Type, Mood) with starter
+# words, which Ori offers by kind wherever the owner picks tags; each Base keeps
+# its own list of them, which only the owner changes. Ori v0.0.142 advertises
+# it too; an older Ori keeps the release it has. It is the sixteenth and the
+# last that fits: Ori lets a manifest require at most 16 features.
+PROJECT_CARD_TAG_KINDS_FEATURE = "project_card_tag_kinds_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
     HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
     DASHBOARD_PAGE_FEATURE, DASHBOARD_PAGE_AND_TREE_FEATURE, DASHBOARD_HOME_LABELS_FEATURE,
     DASHBOARD_SCREENS_FEATURE, DASHBOARD_LIST_SCREEN_FEATURE, DASHBOARD_HOME_FILL_FEATURE,
-    HOME_DISPLAY_WORDS_FEATURE,
+    HOME_DISPLAY_WORDS_FEATURE, PROJECT_CARD_TAG_KINDS_FEATURE,
 )
+MAX_REQUIRED_HOST_FEATURES = 16
 # The page and the four data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, the numbers its sheet holds for them, their tags and
 # groups, and how the filling in stands. All are read only. The three screens
@@ -99,10 +106,10 @@ REQUIRED_HOST_FEATURES = (
 # question about filling in the songs (Learn them). The page has no service,
 # no operations, no outside hosts and no keys.
 #
-# The tree's columns and opening sort (the same guide, "A declared file tree"),
-# unchanged from 0.9.0. tempo_varies is written inside Tempo by Ori and the
-# names-group columns can never be named, so neither appears here. The package
-# ships no code for the tree.
+# The tree's columns and opening sort (the same guide, "A declared file tree").
+# Since 0.13.0 the Files tab shows Last saved only: Tempo, Length and Tracks
+# left it and stay on the Songs page, in Ori's song list and on the song. The
+# sort is unchanged, newest save first. The package ships no code for the tree.
 DASHBOARD_DIR = "dashboard"
 DASHBOARD = {
     "label": "Songs",
@@ -112,9 +119,6 @@ DASHBOARD = {
     "file_tree": {
         "columns": [
             {"id": "last_saved", "label": "Last saved"},
-            {"id": "tempo_bpm", "label": "Tempo"},
-            {"id": "length_seconds", "label": "Length"},
-            {"id": "track_count", "label": "Tracks"},
         ],
         "sort": {"column": "last_saved", "direction": "desc"},
     },
@@ -162,6 +166,23 @@ PROJECT_CARD_FACTS = [
 PROJECT_CARD_FACT_KINDS = ("tempo", "length", "track_count")
 PROJECT_CARD_FIELD_KINDS = ("text", "list", "tags")
 PROJECT_CARD_MAX_FIELDS = 8
+# The Tags field's kinds, in order, each with its starter words in order (since
+# 0.13.0). Ori's reviewed Base update lets a tags field gain kinds, and later
+# lets a release append words to the end of a kind or a kind after the others;
+# it refuses a removed, renamed, reordered or moved kind or word. So a later
+# release may only append here.
+PROJECT_CARD_TAG_KINDS = [
+    {"id": "genre", "label": "Genre", "words": ["hiphop", "r&b", "pop", "rock", "electronic", "house", "ambient", "jazz"]},
+    {"id": "type", "label": "Type", "words": ["beat", "song", "instrumental", "remix", "cover", "sketch"]},
+    {"id": "mood", "label": "Mood", "words": ["dark", "melodic", "upbeat", "chill", "heavy"]},
+]
+# Ori's limits on kinds (its docs/architecture/independent-program-homes.md,
+# "Tag kinds"): checked here too, so a change that Ori would refuse fails here
+# first.
+TAG_KINDS_MAX = 6
+TAG_KIND_LABEL_MAX = 24
+TAG_KIND_WORDS_MAX = 24
+TAG_MAX_CHARACTERS = 32
 # The card's fields, in order. Ori's reviewed Home upgrade accepts only fields
 # appended after the ones an existing Home already has, so a later release may
 # add to the end of this list but never change, remove or reorder an entry.
@@ -169,7 +190,7 @@ PROJECT_CARD_FIELDS = [
     {"id": "key", "label": "Key", "kind": "text"},
     {"id": "references", "label": "Reference tracks", "kind": "list"},
     {"id": "mix_notes", "label": "Mix notes", "kind": "text"},
-    {"id": "tags", "label": "Tags", "kind": "tags"},
+    {"id": "tags", "label": "Tags", "kind": "tags", "tag_kinds": PROJECT_CARD_TAG_KINDS},
 ]
 # The columns of the Home's sheet, in declaration order. Ori maps each ID to a
 # saved fact and a project plugin fills it; this package only declares them, so
@@ -422,7 +443,10 @@ def validate_project_card(card: Any) -> None:
     for field in fields:
         require(isinstance(field, dict), "project_card fields must be objects")
         field_keys = {"id", "label", "kind"}
-        require_keys(field, field_keys, field_keys, "project_card field")
+        allowed_keys = field_keys | ({"tag_kinds"} if field.get("kind") == "tags" else set())
+        require_keys(field, field_keys, allowed_keys, "project_card field")
+        if "tag_kinds" in field:
+            validate_tag_kinds(field["tag_kinds"])
         require(isinstance(field["id"], str) and HOME_PROFILE_ID_PATTERN.fullmatch(field["id"]) is not None, "project_card field id is invalid")
         require(field["id"] not in ids, f"project_card field id is duplicated: {field['id']}")
         ids.add(field["id"])
@@ -430,7 +454,43 @@ def validate_project_card(card: Any) -> None:
         profile_text(field["label"], 40, f"project_card field {field['id']} label")
         require("recent" not in f"{field['id']} {field['label']}".lower(), "Recent Projects is a host record, never an editable project_card field")
     require(sum(1 for field in fields if field["kind"] == "tags") <= 1, "project_card declares at most one tags field")
-    require(fields == PROJECT_CARD_FIELDS, "project_card fields must be Key, Reference tracks, Mix notes and Tags, in that order")
+    require(fields == PROJECT_CARD_FIELDS, "project_card fields must be Key, Reference tracks, Mix notes and Tags (with its kinds Genre, Type and Mood and their starter words), in that order")
+
+
+def stored_tag(word: Any) -> bool:
+    """Ori's rule for one stored tag: no leading #, single spaces, no comma or control character, 1 to 32 characters."""
+    if not isinstance(word, str) or word != " ".join(word.split()) or not word or word.startswith("#"):
+        return False
+    return len(word) <= TAG_MAX_CHARACTERS and "," not in word and not any(ord(ch) < 32 or ord(ch) == 127 for ch in word)
+
+
+def validate_tag_kinds(kinds: Any) -> None:
+    """The Tags field's kinds, by Ori's limits; the exact list is pinned with the fields."""
+    require(isinstance(kinds, list) and 1 <= len(kinds) <= TAG_KINDS_MAX, f"tag_kinds needs one to {TAG_KINDS_MAX} kinds")
+    ids: set[str] = set()
+    labels: set[str] = set()
+    words: dict[str, str] = {}
+    for kind in kinds:
+        require(isinstance(kind, dict), "tag_kinds entries must be objects")
+        keys = {"id", "label", "words"}
+        require_keys(kind, keys, keys, "tag kind")
+        kind_id = kind["id"]
+        require(isinstance(kind_id, str) and HOME_PROFILE_ID_PATTERN.fullmatch(kind_id) is not None, "tag kind id is invalid")
+        require(kind_id != "other", "tag kind id other is Ori's own")
+        require(kind_id not in ids, f"tag kind {kind_id} is declared twice")
+        ids.add(kind_id)
+        profile_text(kind["label"], TAG_KIND_LABEL_MAX, f"tag kind {kind_id} label")
+        folded = kind["label"].lower()
+        require(folded != "other", f"tag kind {kind_id} is labelled like Ori's own Other")
+        require(folded not in labels, f"tag kind {kind_id} repeats a label")
+        labels.add(folded)
+        kind_words = kind["words"]
+        require(isinstance(kind_words, list) and 1 <= len(kind_words) <= TAG_KIND_WORDS_MAX, f"tag kind {kind_id} needs one to {TAG_KIND_WORDS_MAX} words")
+        for word in kind_words:
+            require(stored_tag(word), f"tag kind {kind_id} has a word that is not a stored tag: {word!r}")
+            key = word.lower()
+            require(key not in words, f"tag kind {kind_id} repeats {word!r}, already under {words.get(key)}")
+            words[key] = kind_id
 
 
 def validate_project_sheet(sheet: Any) -> None:
@@ -533,8 +593,9 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill and Home display words host features, in that order")
-    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved, Tempo, Length, Tracks; newest save first), with no service, operations, hosts or keys")
+    require(len(REQUIRED_HOST_FEATURES) <= MAX_REQUIRED_HOST_FEATURES, f"Ori lets a manifest require at most {MAX_REQUIRED_HOST_FEATURES} host features")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill, Home display words and project card tag kinds host features, in that order")
+    require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved only; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
     require(manifest["blueprints"] == [], "music package must not contain a project blueprint")

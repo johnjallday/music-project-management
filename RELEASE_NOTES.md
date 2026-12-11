@@ -1,5 +1,29 @@
 # Release notes
 
+## 0.13.0 — Tags get kinds
+
+- The card's **Tags** field declares three kinds, Genre, Type and Mood, with
+  starter words: Genre (hiphop, r&b, pop, rock, electronic, house, ambient,
+  jazz), Type (beat, song, instrumental, remix, cover, sketch) and Mood (dark,
+  melodic, upbeat, chill, heavy). Ori offers them by kind, as one-press
+  buttons, in its tagging round, a song's Tags panel and Add to Tags, so a new
+  Base's first round can be finished without typing a word.
+- Each Base keeps its own list of these words in its song library. The owner
+  adds a word under a kind, moves one to another kind, or removes one no song
+  holds; a removed starter word stays removed across later releases. A word in
+  no kind sits under Ori's own **Other**. Only the owner changes the list;
+  assistants and the Songs page never read or write it.
+- A Base that already has tags keeps every one, spelled and ordered as before;
+  each word that matches a starter word shows under its kind. The kinds arrive
+  through Ori's reviewed Base update, which names them.
+- The Files tab shows Name and Last saved only. Tempo, Length and Tracks left
+  its columns and stay on the Songs page, in Ori's song list and on the song.
+- The manifest requires `project_card_tag_kinds_v1`, last, its sixteenth host
+  feature. Ori lets a manifest require at most 16, so the next one needs that
+  raised first. Like `0.12.0` it needs Ori `v0.0.142` or later; an older Ori
+  keeps the release it has. The page, the skill and the role prompts do not
+  change.
+
 ## 0.12.0 — Music Production Base
 
 - The type of workspace is called **Music Production Base** where it said
