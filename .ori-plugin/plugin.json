@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "music-project-management",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "protocol": {
     "min": 1,
     "max": 1
@@ -21,7 +21,8 @@
     "plugin_dashboard_screens_v1",
     "plugin_dashboard_list_screen_v1",
     "plugin_dashboard_home_fill_v1",
-    "home_display_words_v1"
+    "home_display_words_v1",
+    "project_card_tag_kinds_v1"
   ],
   "dashboard": {
     "label": "Songs",
@@ -42,18 +43,6 @@
         {
           "id": "last_saved",
           "label": "Last saved"
-        },
-        {
-          "id": "tempo_bpm",
-          "label": "Tempo"
-        },
-        {
-          "id": "length_seconds",
-          "label": "Length"
-        },
-        {
-          "id": "track_count",
-          "label": "Tracks"
         }
       ],
       "sort": {
@@ -210,7 +199,46 @@
           {
             "id": "tags",
             "label": "Tags",
-            "kind": "tags"
+            "kind": "tags",
+            "tag_kinds": [
+              {
+                "id": "genre",
+                "label": "Genre",
+                "words": [
+                  "hiphop",
+                  "r&b",
+                  "pop",
+                  "rock",
+                  "electronic",
+                  "house",
+                  "ambient",
+                  "jazz"
+                ]
+              },
+              {
+                "id": "type",
+                "label": "Type",
+                "words": [
+                  "beat",
+                  "song",
+                  "instrumental",
+                  "remix",
+                  "cover",
+                  "sketch"
+                ]
+              },
+              {
+                "id": "mood",
+                "label": "Mood",
+                "words": [
+                  "dark",
+                  "melodic",
+                  "upbeat",
+                  "chill",
+                  "heavy"
+                ]
+              }
+            ]
           }
         ]
       },

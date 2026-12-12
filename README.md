@@ -5,7 +5,17 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.12.0` calls the type **Music Production Base**
+> **Compatibility:** version `0.13.0` gives the song **Tags** kinds: Genre,
+> Type and Mood, with 19 starter words (hiphop, beat, melodic and the like)
+> that Ori offers by kind wherever the owner picks tags, so a first round of
+> tagging needs no typing. Each Base keeps its own list, which only the owner
+> changes: a word can be added under a kind, moved, or removed while no song
+> holds it. A word in no kind sits under Ori's own **Other**. The Files tab
+> shows Name and Last saved only; Tempo, Length and Tracks stay on the Songs
+> page, in Ori's song list and on the song. It requires a sixteenth Ori host
+> feature, `project_card_tag_kinds_v1`, so it also needs Ori `v0.0.142` or
+> later; an older Ori keeps the release it has.
+> Version `0.12.0` calls the type **Music Production Base**
 > where it said Music Production Home: the type's name and description, the
 > hiring title and description, the unavailable message, the Sample Library
 > Manager's description, both role prompts, the skill and the Songs page. An
