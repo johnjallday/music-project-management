@@ -1,11 +1,11 @@
 /*
- * The Songs page of a Music Production Home: the Home's songs in one list,
+ * The Songs page of a Music Production Base: the Base's songs in one list,
  * to look at, search and sort.
  *
  * It reads three of Ori's data groups and nothing else: `home.projects` (each
  * song's name, stage, status, next action, whether it has a workspace on the
  * map, and when its project file was last saved), `home.sheet` (tempo, length
- * and track count, which Ori keeps only while the Home's song details are on;
+ * and track count, which Ori keeps only while the Base's song details are on;
  * a column shows once a song has a value for it) and `home.labels` (the tags
  * the owner gave each song and the name of the folder it is grouped under; a
  * column shows once a song has one).
@@ -21,7 +21,7 @@
  * buttons and reviews. Ori tells this page only that the song was found.
  * "Manage songs" asks for that list itself (the `home.project_list` screen),
  * for tags, groups and set-up of many songs at once. Because this page can ask
- * for it, Ori leaves its own Songs button out of the Home's bar: this tab is
+ * for it, Ori leaves its own Songs button out of the Base's bar: this tab is
  * the one way in, so the button must stay on the page.
  *
  * Every value is written with textContent: a song's name, tag or group is
@@ -29,11 +29,11 @@
  */
 (function () {
   const view = window.SongsView;
-  const PAGE_SIZE = 50; // Ori's limit for one Home read.
+  const PAGE_SIZE = 50; // Ori's limit for one Base read.
   const MAX_PAGES = 20; // 1,000 songs; beyond that the page says it stopped.
   const FOLLOW_MS = 3000; // How often a running fill is read again, while in view.
   // How often waiting songs are looked at again, while in view: a fill may be
-  // started elsewhere (Team and settings in another window, the Home's manager
+  // started elsewhere (Team and settings in another window, the Base's manager
   // after a scan) while this page is open.
   const WATCH_MS = 15000;
 
@@ -104,7 +104,7 @@
     return node;
   }
 
-  // readAll follows a Home read's cursor to the end, or to MAX_PAGES. A
+  // readAll follows a Base read's cursor to the end, or to MAX_PAGES. A
   // cursor is only good until the list changes, so a failure after the first
   // page starts once more from the top instead of showing half a list.
   async function readAll(operation, listKey) {
@@ -193,7 +193,7 @@
   }
 
   // readFill asks Ori how the filling in stands, or answers null: an Ori that
-  // does not answer it, a refusal (the page is not on a Home) or a failure.
+  // does not answer it, a refusal (the page is not on a Base) or a failure.
   async function readFill() {
     try {
       return view.fillStanding(await Ori.invoke('home.fill.status', {}));
@@ -277,7 +277,7 @@
     }
     const notHome = code === 'not_a_home';
     ui.noticeText.textContent = notHome
-      ? 'Songs appear when this page is open on a Music Production Home.'
+      ? 'Songs appear when this page is open on a Music Production Base.'
       : 'The songs could not be loaded' + (code ? ' (' + code + ').' : '.');
     ui.retry.hidden = notHome;
     state.noticeKind = 'load';
@@ -286,7 +286,7 @@
   }
 
   // A press on a song's name asks Ori to show its own screen for that song.
-  // Ori opens it only for a song this Home lists, only while this tab is the
+  // Ori opens it only for a song this Base lists, only while this tab is the
   // one on screen and only on a press, and says nothing of what happens there;
   // when the person closes it, Ori's visibility message reads the list again.
   async function openSong(id) {
@@ -303,7 +303,7 @@
   }
 
   // Manage songs asks Ori to show its own song list, under the same rules: a
-  // Home with a list, this tab on screen, a press. Tagging, grouping and
+  // Base with a list, this tab on screen, a press. Tagging, grouping and
   // setting up many songs happen there; the visibility message reads this
   // list again when the person closes it.
   async function manageSongs() {
@@ -331,7 +331,7 @@
     ui.retry.hidden = true;
     state.noticeKind = 'open';
     ui.notice.hidden = false;
-    // The list on the page is older than the Home's: read it again.
+    // The list on the page is older than the Base's: read it again.
     if (code === 'project_not_found' || code === 'list_not_started') void load();
   }
 
@@ -453,7 +453,7 @@
       if (id === 'name') {
         const cell = element('th', cellClass(id));
         cell.scope = 'row';
-        // In a Home with a song list the name is a button: it asks Ori for
+        // In a Base with a song list the name is a button: it asks Ori for
         // Ori's own screen at this song. Without a list there is nothing to
         // open, so the name is plain text.
         if (state.initialized) {
@@ -513,7 +513,7 @@
 
   function render() {
     const total = state.songs.length;
-    // Ori's list exists once the Home has one, with or without songs in it.
+    // Ori's list exists once the Base has one, with or without songs in it.
     ui.manage.hidden = !state.initialized;
     renderFill();
     if (!total) {
@@ -522,7 +522,7 @@
       ui.foot.hidden = true;
       ui.count.textContent = '';
       showStatus(
-        state.initialized ? 'No songs in this Home yet.' : 'This Home has no song list yet.'
+        state.initialized ? 'No songs in this Base yet.' : 'This Base has no song list yet.'
       );
       return;
     }

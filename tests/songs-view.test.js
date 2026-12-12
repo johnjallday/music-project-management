@@ -385,10 +385,10 @@ test('the foot says what a press on a name and Manage songs do, or that the list
 
 test('a song Ori did not open is explained from Ori\'s code, never its message', () => {
   assert.equal(view.openRefusalLine('tab_not_open'), '', 'nobody is looking at a hidden page');
-  assert.equal(view.openRefusalLine('project_not_found'), "That song is no longer in this Home's list.");
+  assert.equal(view.openRefusalLine('project_not_found'), "That song is no longer in this Base's list.");
   assert.match(view.openRefusalLine('screen_busy'), /^Ori is already showing something\. Close it/);
   assert.equal(view.openRefusalLine('press_required'), "Press the song's name to open it.");
-  assert.match(view.openRefusalLine('not_a_home'), /Music Production Home\.$/);
+  assert.match(view.openRefusalLine('not_a_home'), /Music Production Base\.$/);
   // An Ori that does not know the screen still leaves a way to the song.
   for (const code of ['screen_not_declared', 'operation_unknown']) {
     assert.equal(
@@ -410,7 +410,7 @@ test('a song Ori did not open is explained from Ori\'s code, never its message',
 
 test('Manage songs that Ori did not open is explained in its own words', () => {
   assert.equal(view.openRefusalLine('tab_not_open', 'list'), '');
-  assert.equal(view.openRefusalLine('list_not_started', 'list'), 'This Home has no song list yet.');
+  assert.equal(view.openRefusalLine('list_not_started', 'list'), 'This Base has no song list yet.');
   assert.equal(
     view.openRefusalLine('screen_busy', 'list'),
     'Ori is already showing something. Close it, then press Manage songs again.'
@@ -419,7 +419,7 @@ test('Manage songs that Ori did not open is explained in its own words', () => {
     view.openRefusalLine('press_required', 'list'),
     "Press Manage songs to open Ori's song list."
   );
-  assert.match(view.openRefusalLine('not_a_home', 'list'), /Music Production Home\.$/);
+  assert.match(view.openRefusalLine('not_a_home', 'list'), /Music Production Base\.$/);
   for (const code of ['screen_not_declared', 'operation_unknown']) {
     assert.equal(
       view.openRefusalLine(code, 'list'),
@@ -454,7 +454,7 @@ test("Ori's question that was not shown is explained from Ori's code, never its 
     view.openRefusalLine('screen_busy', 'fill'),
     'Ori is already showing something. Close it, then press Learn them again.'
   );
-  assert.match(view.openRefusalLine('not_a_home', 'fill'), /Music Production Home\.$/);
+  assert.match(view.openRefusalLine('not_a_home', 'fill'), /Music Production Base\.$/);
   for (const code of ['screen_not_declared', 'operation_unknown']) {
     assert.equal(
       view.openRefusalLine(code, 'fill'),

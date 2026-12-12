@@ -13,16 +13,18 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.11.0"
+PLUGIN_VERSION = "0.12.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
 MAX_MANAGER_PROMPT_BYTES = 2000
 HOME_ID = "music-producer-assistant"
-# Ori's reviewed Home upgrade compares station_name and refuses a change, so an
-# existing Home could not move to this package. The name proposed for a newly
-# created Home is the separate, host-gated display text default_home_name.
-HOME_STATION_NAME = "Music Production Home"
+# The type of workspace, as Ori shows it. Since 0.12.0 it is "Music Production
+# Base" (it was "Music Production Home"): with home_display_words_v1 Ori's
+# reviewed upgrade shows the old and new words and moves an existing Base to
+# them, and renames no workspace. The name proposed for a newly created Base is
+# the separate, host-gated default_home_name, unchanged.
+HOME_STATION_NAME = "Music Production Base"
 HOME_DEFAULT_NAME = "Music Production"
 # The Recent Projects reader is the REAPER plugin's private service operation.
 # This package only interprets the host's record and must never name it.
@@ -75,11 +77,19 @@ DASHBOARD_LIST_SCREEN_FEATURE = "plugin_dashboard_list_screen_v1"
 # and Ori's own question about it; an Ori release after v0.0.140 advertises it,
 # and an older Ori keeps using 0.10.0.
 DASHBOARD_HOME_FILL_FEATURE = "plugin_dashboard_home_fill_v1"
+# Since 0.12.0. The type's display words (station name and description, the
+# hiring title and description, the unavailable message and each role's
+# description) say Base. Ori moves an existing Base to new display words only
+# through a review that requires this feature, and it lets that release change
+# nothing else outside role prompts and skill text. Ori v0.0.142 is the first
+# release to advertise it; an older Ori keeps using 0.11.0.
+HOME_DISPLAY_WORDS_FEATURE = "home_display_words_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
     HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
     DASHBOARD_PAGE_FEATURE, DASHBOARD_PAGE_AND_TREE_FEATURE, DASHBOARD_HOME_LABELS_FEATURE,
     DASHBOARD_SCREENS_FEATURE, DASHBOARD_LIST_SCREEN_FEATURE, DASHBOARD_HOME_FILL_FEATURE,
+    HOME_DISPLAY_WORDS_FEATURE,
 )
 # The page and the four data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, the numbers its sheet holds for them, their tags and
@@ -523,7 +533,7 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens and dashboard list-screen host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill and Home display words host features, in that order")
     require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved, Tempo, Length, Tracks; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")

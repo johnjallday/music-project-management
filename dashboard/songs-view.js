@@ -113,9 +113,9 @@
   const NUMBER_FIELDS = { tempo_bpm: 'tempo', length_seconds: 'length', track_count: 'tracks' };
 
   // numberColumns lists the number columns worth showing, in the page's own
-  // order: the ones the Home's sheet declares and at least one song has a
-  // value for. Ori names the sheet's columns whether or not the Home's song
-  // details are on, but keeps values only while they are, so a Home with them
+  // order: the ones the Base's sheet declares and at least one song has a
+  // value for. Ori names the sheet's columns whether or not the Base's song
+  // details are on, but keeps values only while they are, so a Base with them
   // off shows no Tempo, Length or Tracks column here, as on Ori's Files tab.
   // With showEmpty (songs are waiting to be filled in, fillShowsEmpty) every
   // declared one shows, empty, so what is missing can be seen.
@@ -168,7 +168,7 @@
     return labels;
   }
 
-  // mergeSongs joins the Home's project list with its sheet rows and its tags
+  // mergeSongs joins the Base's project list with its sheet rows and its tags
   // and groups by id. The list decides which songs there are and their order;
   // a sheet or label row with no song is dropped.
   function mergeSongs(projects, sheetRows, labelRows) {
@@ -451,7 +451,7 @@
   }
 
   // footLine says what a press on a song's name does, and what Manage songs is
-  // for. A Home with no song list yet has nothing for Ori to open, so there the
+  // for. A Base with no song list yet has nothing for Ori to open, so there the
   // names are plain text. This page stands where Ori's own Songs button was:
   // the other way to the same list is on Team and settings.
   function footLine(canOpen) {
@@ -473,7 +473,7 @@
       case 'screen_busy':
         return 'Ori is already showing something. Close it, then press Learn them again.';
       case 'not_a_home':
-        return 'Songs are filled in when this page is on a Music Production Home.';
+        return 'Songs are filled in when this page is on a Music Production Base.';
       case 'screen_not_declared':
       case 'operation_unknown':
         return 'This Ori cannot ask from this page. Use Team and settings to fill in the songs.';
@@ -495,9 +495,9 @@
       case 'tab_not_open':
         return '';
       case 'project_not_found':
-        return "That song is no longer in this Home's list.";
+        return "That song is no longer in this Base's list.";
       case 'list_not_started':
-        return 'This Home has no song list yet.';
+        return 'This Base has no song list yet.';
       case 'screen_busy':
         return list
           ? 'Ori is already showing something. Close it, then press Manage songs again.'
@@ -505,7 +505,7 @@
       case 'press_required':
         return list ? "Press Manage songs to open Ori's song list." : "Press the song's name to open it.";
       case 'not_a_home':
-        return 'Songs open when this page is on a Music Production Home.';
+        return 'Songs open when this page is on a Music Production Base.';
       case 'screen_not_declared':
       case 'operation_unknown':
         return (
