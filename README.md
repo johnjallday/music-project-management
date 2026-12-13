@@ -5,7 +5,17 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.13.0` gives the song **Tags** kinds: Genre,
+> **Compatibility:** version `0.14.0` lets a song made in an app that has no
+> plugin in Ori, such as Logic Pro or Ableton Live, be put on the map of its
+> Base: the package ships its own **plain song team** with one shared **Song
+> Assistant**, which works with the song's notes, tasks, tags and files and
+> cannot see inside the project or control the app. REAPER songs keep REAPER's
+> team. A Base that exists takes the team through Ori's reviewed Base update,
+> and nothing is put on the map until the owner presses it. It requires two
+> more Ori host features, `template_group_requirements_v1` and
+> `home_project_teams_v1` (eighteen in all), so it needs an Ori release after
+> `v0.0.143`; an older Ori keeps using `0.13.0`.
+> Version `0.13.0` gives the song **Tags** kinds: Genre,
 > Type and Mood, with 19 starter words (hiphop, beat, melodic and the like)
 > that Ori offers by kind wherever the owner picks tags, so a first round of
 > tagging needs no typing. Each Base keeps its own list, which only the owner
@@ -115,6 +125,7 @@ Example requests:
 | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) | Portable package identity and skill discovery |
 | [`.ori-plugin/plugin.json`](.ori-plugin/plugin.json) | The independently owned Music Production Base declaration |
 | [`dashboard/`](dashboard/) | The Songs page Ori shows as a tab on the Base |
+| [`blueprints/plain-song/`](blueprints/plain-song/) | The plain song team: the Song Assistant, for songs made in apps that have no plugin in Ori |
 | [`scripts/validate-package.py`](scripts/validate-package.py) | Local, non-installing package validation |
 
 This repository owns the Music Production Base, its Portfolio Manager, the
@@ -122,7 +133,12 @@ optional Sample Library Manager declaration, and Base-level coordination and
 reviewed learning defaults. A project integration owns its own project
 blueprint, local team, tools, setup, and runtime access.
 
-The package intentionally contains no project blueprint or skeleton, MCP server,
+The package's one project blueprint, from `0.14.0`, is its plain song team: one
+Song Assistant and the file types it connects (`.als`, `.flp`, `.logicx`,
+`.ptx`), joined only to a Base that exists. It connects existing songs only,
+reads nothing inside them and runs nothing; Ori refuses a Base's own team that
+declares a capability, tools, a runtime, a setup or a new project. The package
+otherwise contains no project skeleton, MCP server,
 executable runtime, setup quest, filesystem grant, or DAW capability. Installing
 it does not scan directories, create a Base, staff an agent, start reflection,
 or grant access. Its one page runs only inside Ori's sandboxed frame.
@@ -242,7 +258,11 @@ not required to create or use the Base, and installing this package does not
 install or configure REAPER. Catalog-only songs need no
 project workspace and cannot receive a project handoff. Each exact linked
 project retains the role(s) declared by its installed blueprint (a REAPER Song
-may have one REAPER Assistant), files, grants, and runtime readiness. Session
+may have one REAPER Assistant), files, grants, and runtime readiness. From
+`0.14.0` a song made in another app, such as a Logic Pro project or an Ableton
+Live set, goes on the map with this package's own plain song team and the
+Base's shared Song Assistant; Ori picks each song's team by its file type, so
+REAPER songs keep REAPER's team in a Base that has both. Session
 goals and recaps are reviewed Base records, not proof of project work or DAW
 activity.
 

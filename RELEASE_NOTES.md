@@ -1,5 +1,36 @@
 # Release notes
 
+## 0.14.0 — Songs from other apps go on the map
+
+- The package ships its first blueprint, `plain-song` (version 1): the **plain
+  song team**, for songs made in apps that have no plugin in Ori. It connects
+  existing songs only, of the file types `.logicx` (Logic Pro), `.als`
+  (Ableton Live), `.flp` (FL Studio) and `.ptx` (Pro Tools). Ori finds and
+  opens only the formats it knows; FL Studio and Pro Tools are declared now so
+  that a later Ori can find them without another release of this package.
+- The team has one required role, the **Song Assistant** (`song-assistant`),
+  shared by the Base's plain songs. It works with one song's notes, tasks, tags
+  and the files in its folder. It cannot see inside the project file or
+  control the app, and never says that something changed there. It has no
+  skills, tools, MCP server or capability.
+- The team needs a Base that exists (`missing_home: existing_only`) and never
+  offers to create one; it declares no runtime, setup, inputs, starter tasks
+  or standalone use.
+- The Base declaration appends a third allowed attachment, the plain song team,
+  after the REAPER song team and REAPER Studio. Nothing else in it changes:
+  roles, prompts, stages, the card and its tag kinds, the sheet, the profile,
+  the dashboard and the skill are as in `0.13.0`. Ori picks each song's team by
+  its file type, so REAPER songs keep REAPER's team.
+- A Base that exists takes the team through Ori's reviewed Base update, which
+  names it; nothing is put on the map and no Song Assistant is added until the
+  owner does so.
+- The manifest requires two more host features, `template_group_requirements_v1`
+  (the blueprint's group requirement) and `home_project_teams_v1` (a Base's
+  package shipping a team for that Base), last: eighteen in all. Ori lets a
+  manifest require 24 from the release that first advertises the second, an
+  Ori release after `v0.0.143`; an older Ori refuses this release and keeps
+  using `0.13.0`.
+
 ## 0.13.0 — Tags get kinds
 
 - The card's **Tags** field declares three kinds, Genre, Type and Mood, with

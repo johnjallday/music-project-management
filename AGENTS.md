@@ -9,7 +9,7 @@ permissions come from the Ori session, not this repo's `.claude/settings.json`.
 ## What this repository is
 
 `music-project-management` is a content-only Ori package and a portable agent
-skill. Four files and one folder are the product:
+skill. Four files and two folders are the product:
 
 | File | Role |
 | --- | --- |
@@ -17,10 +17,15 @@ skill. Four files and one folder are the product:
 | `.claude-plugin/plugin.json` | Portable identity: name, version, skill discovery |
 | `.ori-plugin/plugin.json` | The Music Production Base declaration that Ori installs |
 | `dashboard/` | The Songs page Ori shows as a tab on the Base (from `0.10.0`) |
+| `blueprints/plain-song/` | The plain song team, for songs made in apps with no plugin in Ori (from `0.14.0`) |
 | `scripts/validate-package.py` | The package check; CI runs it and the page's tests |
 
-There is no runtime, MCP server, blueprint, setup quest, filesystem grant or
-DAW capability, and the validator rejects every one of them. Ori
+The package ships one blueprint, the plain song team (from `0.14.0`): one
+Song Assistant with no skills, the file types it connects, joined only to a
+Base that exists. It runs nothing, and Ori refuses a Base's own team that
+declares a capability, tools, a runtime, a setup or a new project. There is no
+other blueprint, runtime, MCP server, setup quest, filesystem grant or DAW
+capability, and the validator rejects every one of them. Ori
 (`github.com/johnjallday/ori-agent`) is the host: it implements the project
 library, studio sessions, the studio profile and every reviewed action. This
 package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
@@ -117,11 +122,13 @@ node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the fifteen required host features, the `dashboard` page
-and its files, the Home identity
+(`PLUGIN_VERSION`), the eighteen required host features, the `dashboard` page
+and its files, the plain song team's blueprint (its two files, its one role
+and the honesty phrases of its prompt, its file types, its placement and the
+absence of anything it would run), the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Base,
-exactly two roles, the stages, the reflection bounds, the two REAPER
-attachments, the four-row `home_profile`, the `project_card` words and its
+exactly two roles, the stages, the reflection bounds, the three attachments
+(the two REAPER ones, then the plain song team), the four-row `home_profile`, the `project_card` words and its
 four fields in order (Ori's Home upgrade accepts only fields appended at the
 end), the Tags field's kinds and starter words (a later release may only append
 words to a kind or a kind after the others), and the `project_sheet` columns),
@@ -189,16 +196,24 @@ owner once the release exists, in Ori, never from here.
   existing Base to new display words only through its reviewed upgrade, and
   renames no workspace. First in Ori `v0.0.142`. From `0.13.0` the Tags
   field's kinds and starter words add `project_card_tag_kinds_v1`, also first
-  in Ori `v0.0.142`. That is the sixteenth feature, and Ori lets a manifest
-  require at most 16, so a later feature needs that bound raised in Ori
-  first. A new feature is
+  in Ori `v0.0.142`. That was the sixteenth feature, then the bound. From
+  `0.14.0` the plain song team adds `template_group_requirements_v1` (its
+  blueprint's group requirement) and `home_project_teams_v1` (a Base's package
+  shipping a team for that Base, and Ori picking each song's team by file
+  type), first in an Ori release after `v0.0.143`, which also lets a manifest
+  require up to 24. A new feature is
   an Ori change first; this package may require it only once an Ori release advertises it, and the README
   compatibility note names that Ori version.
 - `protocol` stays `{min 1, max 1}`.
 - `allowed_project_attachments` names exactly the REAPER plugin's
   `reaper-song` blueprint with `reaper-song-team` v1, then its `reaper-studio`
-  resource blueprint with `reaper-studio-team` v1. Changing it changes the
-  REAPER contract too.
+  resource blueprint with `reaper-studio-team` v1, then, from `0.14.0`, this
+  package's own `plain-song` blueprint with `plain-song-team` v1. Changing the
+  first two changes the REAPER contract too. Ori's reviewed Base update accepts
+  only an attachment appended last, so a later team goes after these.
+- The plain song team's file types must not overlap another installed team's
+  for the same Base: Ori leaves a song whose file type two teams declare
+  unplaced (`provider_ambiguous`). `.rpp` stays REAPER's.
 - The skill text keeps its boundary phrases (catalog-only, exact link,
   declared role, goal or recap) because the validator and Ori's harness specs
   look for them.

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.13.0"
+PLUGIN_VERSION = "0.14.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -87,17 +87,27 @@ HOME_DISPLAY_WORDS_FEATURE = "home_display_words_v1"
 # Since 0.13.0. The Tags field declares kinds (Genre, Type, Mood) with starter
 # words, which Ori offers by kind wherever the owner picks tags; each Base keeps
 # its own list of them, which only the owner changes. Ori v0.0.142 advertises
-# it too; an older Ori keeps the release it has. It is the sixteenth and the
-# last that fits: Ori lets a manifest require at most 16 features.
+# it too; an older Ori keeps the release it has. It was the sixteenth, which
+# was then the most Ori let a manifest require.
 PROJECT_CARD_TAG_KINDS_FEATURE = "project_card_tag_kinds_v1"
+# Since 0.14.0. The package ships one song team of its own, the plain song
+# team, for songs made in apps that have no plugin in Ori. Its blueprint
+# declares a group requirement, which needs the first feature, and a Base's
+# package may ship a team for that Base only with the second: an Ori with it
+# also picks each song's team by its file type. The Ori release that first
+# advertises home_project_teams_v1 also lets a manifest require up to 24
+# features; an older Ori refuses this release and keeps using 0.13.0.
+TEMPLATE_GROUP_REQUIREMENTS_FEATURE = "template_group_requirements_v1"
+HOME_PROJECT_TEAMS_FEATURE = "home_project_teams_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
     HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
     DASHBOARD_PAGE_FEATURE, DASHBOARD_PAGE_AND_TREE_FEATURE, DASHBOARD_HOME_LABELS_FEATURE,
     DASHBOARD_SCREENS_FEATURE, DASHBOARD_LIST_SCREEN_FEATURE, DASHBOARD_HOME_FILL_FEATURE,
     HOME_DISPLAY_WORDS_FEATURE, PROJECT_CARD_TAG_KINDS_FEATURE,
+    TEMPLATE_GROUP_REQUIREMENTS_FEATURE, HOME_PROJECT_TEAMS_FEATURE,
 )
-MAX_REQUIRED_HOST_FEATURES = 16
+MAX_REQUIRED_HOST_FEATURES = 24
 # The page and the four data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, the numbers its sheet holds for them, their tags and
 # groups, and how the filling in stands. All are read only. The three screens
@@ -228,6 +238,61 @@ RESOURCE_ATTACHMENT = {
     "label": "REAPER Studio",
     "description": "One place for the templates, scripts and audio plugins your REAPER setup already has.",
 }
+# Since 0.14.0, the third attachment: the package's own plain song team, for
+# songs made in apps that have no plugin in Ori. Ori's reviewed Base update
+# accepts this one team appended after the two that were there.
+PLAIN_SONG_ATTACHMENT = {
+    "provider_plugin_id": PLUGIN_ID,
+    "blueprint_id": "plain-song",
+    "project_team_id": "plain-song-team",
+    "project_team_schema_version": 1,
+    "min_project_team_version": 1,
+    "max_project_team_version": 1,
+}
+# The plain song team's one blueprint, as the manifest names it. Ori holds a
+# Base's own team to "runs nothing" (its independent-program-homes.md §3.6):
+# roles and the file types it opens, joined only to a Base that exists. The
+# skeleton is a placeholder; connecting an existing song never copies it.
+PLAIN_SONG_DIR = "blueprints/plain-song"
+PLAIN_SONG_BLUEPRINT = {
+    "id": "plain-song",
+    "version": 1,
+    "manifest": f"{PLAIN_SONG_DIR}/template.json",
+    "skeleton": f"{PLAIN_SONG_DIR}/workspace",
+    "capabilities": [],
+}
+PLAIN_SONG_FILES = ("template.json", "workspace/README.md")
+PLAIN_SONG_TEMPLATE_KEYS = {"name", "description", "icon", "behavior_profile", "tags", "tagline",
+                            "assistant_project", "project_connection", "group_requirement"}
+PLAIN_SONG_HOME_REFERENCE = {
+    "provider_plugin_id": PLUGIN_ID,
+    "program_id": HOME_ID,
+    "home_schema_version": 1,
+    "min_home_version": 1,
+    "max_home_version": 1,
+}
+# Logic Pro, Ableton Live, FL Studio and Pro Tools. Ori finds and opens only
+# the formats its own table knows; the others are declared now so that a later
+# Ori can find them without a second release of this package.
+PLAIN_SONG_ENTRY_EXTENSIONS = [".als", ".flp", ".logicx", ".ptx"]
+PLAIN_SONG_CONNECTION = {
+    "schema_version": 1,
+    "supported_modes": ["existing_project"],
+    "attach_existing": {"entry_extensions": PLAIN_SONG_ENTRY_EXTENSIONS},
+}
+PLAIN_SONG_GROUP_REQUIREMENT = {
+    "schema_version": 2,
+    "policy": "required",
+    "assistant_project_id": "plain-song-team",
+    "missing_home": "existing_only",
+}
+# The Song Assistant's honesty: it works with the song's notes, tasks, tags and
+# files, cannot see inside the project or control the app, and never says that
+# something changed there.
+SONG_ASSISTANT_PROMPT_MARKERS = (
+    "notes, tasks and tags", "files in its folder", "cannot see inside the project file",
+    "cannot open, control or change the app", "never say that something changed in the app",
+)
 HOME_PROFILE_KINDS = ("apps", "main_app", "templates", "defaults")
 HOME_PROFILE_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 REPOSITORY = "https://github.com/johnjallday/music-project-management"
@@ -289,7 +354,6 @@ def validate_tree(root: Path) -> None:
         "agents",
         "artifacts",
         "bin",
-        "blueprints",
         "commands",
         "hooks",
         "services",
@@ -302,6 +366,45 @@ def validate_tree(root: Path) -> None:
         if path.name == ".git" or ".git" in path.parts:
             continue
         require(not path.is_symlink(), f"package path must not be a symlink: {path.relative_to(root)}")
+
+    # The one blueprint folder holds the plain song team's two files and
+    # nothing else, so no other team or skeleton ships unreviewed.
+    blueprints = root / "blueprints"
+    require(blueprints.is_dir(), "the plain song team's blueprints folder is missing")
+    found = sorted(path.relative_to(blueprints).as_posix() for path in blueprints.rglob("*")
+                   if path.is_file() and path.name != ".DS_Store")
+    expected = sorted(f"plain-song/{name}" for name in PLAIN_SONG_FILES)
+    require(found == expected, f"blueprints must hold exactly {', '.join(expected)}; found {', '.join(found) or 'nothing'}")
+
+
+def validate_plain_song(root: Path) -> None:
+    """The plain song team: one Song Assistant, existing songs only, joined to this Base, running nothing."""
+    template = load_json(root / PLAIN_SONG_DIR / "template.json")
+    require_keys(template, PLAIN_SONG_TEMPLATE_KEYS, PLAIN_SONG_TEMPLATE_KEYS, "plain song blueprint")
+    profile_text(template["name"], 120, "plain song blueprint name")
+    require(isinstance(template["description"], str) and 0 < len(template["description"]) <= 1000, "plain song blueprint description must be 1 to 1000 characters")
+    require(template["group_requirement"] == PLAIN_SONG_GROUP_REQUIREMENT, "the plain song team must need an existing Base (schema 2, policy required, missing_home existing_only)")
+    require(template["project_connection"] == PLAIN_SONG_CONNECTION, f"the plain song team must connect existing songs only, of the file types {', '.join(PLAIN_SONG_ENTRY_EXTENSIONS)}")
+    project = template["assistant_project"]
+    require(isinstance(project, dict), "plain song assistant_project must be an object")
+    project_keys = {"schema_version", "version", "id", "home", "roles"}
+    require_keys(project, project_keys, project_keys, "plain song assistant_project")
+    require(project["schema_version"] == 1 and project["version"] == 1 and project["id"] == "plain-song-team", "plain song team identity must be plain-song-team, schema and version 1")
+    require(project["home"] == PLAIN_SONG_HOME_REFERENCE, "the plain song team must join this package's own Base, versions 1 to 1")
+    roles = project["roles"]
+    require(isinstance(roles, list) and len(roles) == 1 and isinstance(roles[0], dict), "the plain song team has exactly one role, the Song Assistant")
+    role = roles[0]
+    role_keys = {"id", "label", "description", "required", "primary", "role", "system_prompt"}
+    require_keys(role, role_keys, role_keys, "Song Assistant role")
+    require(role["id"] == "song-assistant" and role["label"] == "Song Assistant", "the plain song team's role must be song-assistant, labelled Song Assistant")
+    require(role["required"] is True and role["primary"] is True and role["role"] == "orchestrator", "the Song Assistant must be the required primary")
+    prompt = " ".join(role["system_prompt"].lower().split())
+    for marker in SONG_ASSISTANT_PROMPT_MARKERS:
+        require(marker in prompt, f"Song Assistant prompt omits {marker!r}")
+    serialized = json.dumps(template).lower()
+    for forbidden in ("reaper_live_control", "runtime_requirements", "setup_wizard", "setup_quest", "capabilities",
+                      "mcp_servers", "skills", "starter_tasks", "standalone_composition", "inputs", "new_project"):
+        require(forbidden not in serialized, f"the plain song team must run nothing: found {forbidden}")
 
 
 def validate_dashboard_page(root: Path) -> None:
@@ -577,9 +680,10 @@ def validate_home(home: dict[str, Any]) -> None:
     require(reflection["minimum_projects"] >= 3 and reflection["cadence_hours"] >= 24, "Home reflection bounds are unsafe")
 
     attachments = home["allowed_project_attachments"]
-    require(isinstance(attachments, list) and len(attachments) == 2, "Home must allow exactly two attachments: the REAPER song team, then the REAPER Studio resource team")
+    require(isinstance(attachments, list) and len(attachments) == 3, "Home must allow exactly three attachments: the REAPER song team, the REAPER Studio resource team, then the plain song team")
     require(attachments[0] == PROJECT_ATTACHMENT, "the first Home attachment must be the reviewed REAPER project-team contract, with no resource fields")
     validate_resource_attachment(attachments[1])
+    require(attachments[2] == PLAIN_SONG_ATTACHMENT, "the third Home attachment must be this package's own plain song team, with no resource fields")
 
     serialized = json.dumps(home).lower()
     for forbidden in ("reaper_live_control", "runtime_provider", "entrypoint", "setup_quest", "command", "filesystem_root", RECENTS_OPERATION):
@@ -594,11 +698,11 @@ def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> N
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
     require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
     require(len(REQUIRED_HOST_FEATURES) <= MAX_REQUIRED_HOST_FEATURES, f"Ori lets a manifest require at most {MAX_REQUIRED_HOST_FEATURES} host features")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill, Home display words and project card tag kinds host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill, Home display words, project card tag kinds, template group requirements and Base project teams host features, in that order")
     require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved only; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
-    require(manifest["blueprints"] == [], "music package must not contain a project blueprint")
+    require(manifest["blueprints"] == [PLAIN_SONG_BLUEPRINT], "music package must contain exactly one blueprint, the plain song team (plain-song, version 1, no capability)")
     homes = manifest["assistant_program_homes"]
     require(isinstance(homes, list) and len(homes) == 1 and isinstance(homes[0], dict), "Ori package must contain exactly one Home declaration")
     validate_home(homes[0])
@@ -683,6 +787,7 @@ def main() -> int:
         ori = load_json(ori_path)
         validate_claude_manifest(root, claude)
         validate_ori_manifest(ori, claude)
+        validate_plain_song(root)
         validate_dashboard_page(root)
         validate_skill(root)
     except (OSError, ValidationError) as exc:

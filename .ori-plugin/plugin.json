@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "music-project-management",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "protocol": {
     "min": 1,
     "max": 1
@@ -22,7 +22,9 @@
     "plugin_dashboard_list_screen_v1",
     "plugin_dashboard_home_fill_v1",
     "home_display_words_v1",
-    "project_card_tag_kinds_v1"
+    "project_card_tag_kinds_v1",
+    "template_group_requirements_v1",
+    "home_project_teams_v1"
   ],
   "dashboard": {
     "label": "Songs",
@@ -53,7 +55,15 @@
   },
   "capabilities": [],
   "services": [],
-  "blueprints": [],
+  "blueprints": [
+    {
+      "id": "plain-song",
+      "version": 1,
+      "manifest": "blueprints/plain-song/template.json",
+      "skeleton": "blueprints/plain-song/workspace",
+      "capabilities": []
+    }
+  ],
   "assistant_program_homes": [
     {
       "schema_version": 1,
@@ -132,6 +142,14 @@
           "workspace_kind": "resource",
           "label": "REAPER Studio",
           "description": "One place for the templates, scripts and audio plugins your REAPER setup already has."
+        },
+        {
+          "provider_plugin_id": "music-project-management",
+          "blueprint_id": "plain-song",
+          "project_team_id": "plain-song-team",
+          "project_team_schema_version": 1,
+          "min_project_team_version": 1,
+          "max_project_team_version": 1
         }
       ],
       "home_profile": {
