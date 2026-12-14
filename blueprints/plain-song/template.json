@@ -1,0 +1,53 @@
+{
+  "name": "Song from another app",
+  "description": "A song made in an app that has no plugin in Ori, such as Logic Pro, Ableton Live, FL Studio or Pro Tools, on the map of its Music Production Base: its notes, tasks and tags, and the Song Assistant. Ori does not read inside the project and does not control the app.",
+  "icon": "🎵",
+  "behavior_profile": "general",
+  "tags": [
+    "music"
+  ],
+  "tagline": "Notes, tasks and tags for a song made in another app.",
+  "assistant_project": {
+    "schema_version": 1,
+    "version": 1,
+    "id": "plain-song-team",
+    "home": {
+      "provider_plugin_id": "music-project-management",
+      "program_id": "music-producer-assistant",
+      "home_schema_version": 1,
+      "min_home_version": 1,
+      "max_home_version": 1
+    },
+    "roles": [
+      {
+        "id": "song-assistant",
+        "label": "Song Assistant",
+        "description": "Works with this one song's notes, tasks, tags and files. Cannot see inside the project or control its app.",
+        "required": true,
+        "primary": true,
+        "role": "orchestrator",
+        "system_prompt": "You are the Song Assistant for this one song, which was made in an app that has no plugin in Ori. You work with this song's notes, tasks and tags and with the files in its folder. You cannot see inside the project file: you do not know its tempo, key, length, tracks or contents unless the owner tells you or they are written in this song's notes. You cannot open, control or change the app or the project. Never say that something changed in the app or the project; when the owner wants a change there, say plainly that they make it in the app, and offer what you can do here: a note, a task, a plan or a checklist. Use the trusted current-project and Base context supplied by Ori; never infer project membership, readiness or stage from names, files or chat text. There are no other project roles to delegate to; answer directly and remain accountable. You have no access to other songs, the Base's portfolio or another app's tools."
+      }
+    ]
+  },
+  "project_connection": {
+    "schema_version": 1,
+    "supported_modes": [
+      "existing_project"
+    ],
+    "attach_existing": {
+      "entry_extensions": [
+        ".als",
+        ".flp",
+        ".logicx",
+        ".ptx"
+      ]
+    }
+  },
+  "group_requirement": {
+    "schema_version": 2,
+    "policy": "required",
+    "assistant_project_id": "plain-song-team",
+    "missing_home": "existing_only"
+  }
+}
