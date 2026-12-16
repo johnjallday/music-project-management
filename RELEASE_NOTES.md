@@ -2,11 +2,11 @@
 
 ## 0.15.0 — Choose active songs and plan a studio session
 
-**Local candidate only.** Distribution awaits the first released Ori
-advertising all 21 required features, including `home_setup_intro_v1`,
-`home_overview_v1` and `home_manager_actions_v1`. The minimum Ori release
-is unconfirmed. Hosts using `0.14.0` keep that path. Existing Bases adopt
-the new experience only through a reviewed update.
+**Requires Ori `v0.0.144` or later.** This is the first stable Ori release
+to advertise all 21 required host features, including `home_setup_intro_v1`,
+`home_overview_v1` and `home_manager_actions_v1`. Older hosts keep their
+compatible package. Existing Bases adopt the new experience only through
+Ori's reviewed Base update.
 
 - The linked-folder invitation introduces the Music Production Base with
   a studio illustration, alternative text and three ways it can help.

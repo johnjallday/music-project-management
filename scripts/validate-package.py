@@ -37,9 +37,8 @@ RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
 HOME_SHEET_FEATURE = "home_sheet_v1"
-# The dashboard declares both kinds Ori knows. Since 0.8.0: a file tree, which
-# Ori draws on the Home's Files tab (Last saved, Tempo, Length and Tracks), and
-# the Home opens there.
+# Since 0.8.0 Ori draws the declared file tree on the Base's Files tab.
+# Since 0.13.0 the only declared column is Last saved.
 DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
 # The card's Tags field is of kind tags: a few short values per song that only
 # the owner sets, and Ori offers, adds to or removes from many songs and
@@ -97,10 +96,12 @@ PROJECT_CARD_TAG_KINDS_FEATURE = "project_card_tag_kinds_v1"
 # package may ship a team for that Base only with the second: an Ori with it
 # also picks each song's team by its file type. The Ori release that first
 # advertises home_project_teams_v1 also lets a manifest require up to 24
-# features; an older Ori refuses this release and keeps using 0.13.0.
+# features. An older Ori refuses 0.14.0 and keeps using 0.13.0.
 TEMPLATE_GROUP_REQUIREMENTS_FEATURE = "template_group_requirements_v1"
 HOME_PROJECT_TEAMS_FEATURE = "home_project_teams_v1"
-# Local 0.15.0 candidate. Ori must release all three before distribution.
+# Since 0.15.0. Ori v0.0.144 is the first stable release to advertise all
+# 21 required features, including these three. Existing Bases adopt the
+# setup introduction, Overview and manager actions by reviewed update only.
 HOME_SETUP_INTRO_FEATURE = "home_setup_intro_v1"
 HOME_OVERVIEW_FEATURE = "home_overview_v1"
 HOME_MANAGER_ACTIONS_FEATURE = "home_manager_actions_v1"

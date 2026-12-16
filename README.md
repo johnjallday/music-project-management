@@ -7,13 +7,17 @@ execution.
 
 > **Compatibility for 0.15.0**
 >
-> This is a **local candidate** pending the first released Ori that advertises
-> all 21 required host features. The three proposed additions are
+> Music `0.15.0` requires Ori `v0.0.144` or later.
+> [Ori `v0.0.144`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.144)
+> is the first stable release to advertise all 21 required host features.
+> Ori `v0.0.143` lacks
 > `home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
-> The minimum supporting Ori release is still unconfirmed. Keep the reviewed
-> `0.14.0` path on hosts that support it. Older hosts keep their compatible
-> package. Existing Bases adopt the new experience only through Ori's
-> reviewed Base update.
+> Older hosts keep their compatible package.
+>
+> **Existing Bases need a reviewed update in Ori.** A Base on `0.14.0`
+> keeps its current setup until you approve the update.
+>
+> **Earlier versions**
 >
 > Version `0.14.0` lets a song made in an app that has no
 > plugin in Ori, such as Logic Pro or Ableton Live, be put on the map of its
@@ -156,7 +160,7 @@ or grant access. Its one page runs only inside Ori's sandboxed frame.
 
 ### From a linked folder to a studio session
 
-The candidate adds a single `experience` to the Music Production Base.
+Music `0.15.0` adds a single `experience` to the Music Production Base.
 Music supplies the illustration and the words. Ori verifies the artwork,
 shows the song count, team and folder access changes, and asks for confirmation.
 The invitation itself grants no access.
@@ -264,8 +268,8 @@ DAW integration.
 
 ## Install in Ori
 
-Use Ori's normal plugin review flow with a verified, compatible release.
-Keep the local `0.15.0` candidate in an isolated test environment. It requires
+Use Ori's normal plugin review flow with a verified package release.
+For Music `0.15.0`, use Ori `v0.0.144` or later. The host must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,
@@ -276,7 +280,8 @@ Keep the local `0.15.0` candidate in an isolated test environment. It requires
 `template_group_requirements_v1`, `home_project_teams_v1`,
 `home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
 
-Installation and setup are separate reviewed actions:
+Installation and setup are separate reviewed actions. If you already have
+a Base, review and approve its update in Ori after installing the package.
 
 1. Review and install the plugin package.
 2. Enable the plugin if it is disabled.
