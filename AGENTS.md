@@ -10,16 +10,17 @@ Codex's launch flags), not this repo's `.claude/settings.json`.
 ## What this repository is
 
 `music-project-management` is a content-only Ori package and a portable agent
-skill. Four files and two folders are the product:
+skill. Five files and two folders are the product:
 
 | File | Role |
 | --- | --- |
 | `skills/music-project-management/SKILL.md` | The portable Portfolio Manager workflow |
 | `.claude-plugin/plugin.json` | Portable identity: name, version, skill discovery |
 | `.ori-plugin/plugin.json` | The Music Production Base declaration that Ori installs |
+| `artwork/studio.png` | The verified studio illustration for setup and Overview (from `0.15.0`) |
 | `dashboard/` | The Songs page Ori shows as a tab on the Base (from `0.10.0`) |
 | `blueprints/plain-song/` | The plain song team, for songs made in apps with no plugin in Ori (from `0.14.0`) |
-| `scripts/validate-package.py` | The package check; CI runs it and the page's tests |
+| `scripts/validate-package.py` | The package check. CI also runs the Python and Songs tests. |
 
 The package ships one blueprint, the plain song team (from `0.14.0`): one
 Song Assistant with no skills, the file types it connects, joined only to a
@@ -29,8 +30,19 @@ other blueprint, runtime, MCP server, setup quest, filesystem grant or DAW
 capability, and the validator rejects every one of them. Ori
 (`github.com/johnjallday/ori-agent`) is the host: it implements the project
 library, studio sessions, the studio profile and every reviewed action. This
-package only declares words, roles and bounds. `AGENTS.md`, `.claude/`,
+package supplies the illustration, words, roles and bounds. `AGENTS.md`, `.claude/`,
 `.github/` and `tests/` are repository tooling, not package content.
+
+## Setup, Overview and manager actions
+
+From `0.15.0` the Base declares one `experience`. Music supplies the local
+studio artwork, alternative text and benefits for setup, the panel order and
+labels for Overview, and ranked suggestions with supported action IDs.
+Ori verifies the artwork, shows counts, access changes and disclosures, and
+asks for confirmation. It scopes Overview to the current Base and approved
+provider, checks eligibility on every press and opens its own reviews or
+editors. These declarations grant no access and perform no writes. Existing
+Bases adopt them only through Ori's reviewed Base update.
 
 ## The Songs page
 
@@ -64,9 +76,10 @@ Base has a song list, and the page's words must never send anyone to "the
 Songs button"; the other way to Ori's list is **Browse songs** on Team and
 settings.
 
-The manifest's one `dashboard` declares the page beside the `0.8.0` file tree:
-the columns on the Base's Files tab (from `0.13.0` Last saved only; Tempo,
-Length and Tracks stay on the Songs page), and the Base opening on that tab.
+The manifest's one `dashboard` declares the page beside the `0.8.0` file tree,
+including the columns and sort order on the Base's Files tab. From `0.13.0`
+the only declared column is Last saved. Tempo, Length and Tracks stay on
+the Songs page.
 Ori takes the pair only with `plugin_dashboard_page_and_tree_v1`,
 the tags-and-groups read only with `plugin_dashboard_home_labels_v1`, a
 screen only with `plugin_dashboard_screens_v1`, and the list's screen only
@@ -124,11 +137,13 @@ Ori advertises those four features from `v0.0.140`, so `0.10.0` needs Ori
 
 ```bash
 python3 scripts/validate-package.py
+python3 -m unittest discover -s tests -v
 node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the eighteen required host features, the `dashboard` page
+(`PLUGIN_VERSION`), the 21 required host features, the Base's `experience`
+(including the studio PNG digest and suggestion order), the `dashboard` page
 and its files, the plain song team's blueprint (its two files, its one role
 and the honesty phrases of its prompt, its file types, its placement and the
 absence of anything it would run), the Home identity
@@ -207,9 +222,12 @@ owner once the release exists, in Ori, never from here.
   blueprint's group requirement) and `home_project_teams_v1` (a Base's package
   shipping a team for that Base, and Ori picking each song's team by file
   type), first in an Ori release after `v0.0.143`, which also lets a manifest
-  require up to 24. A new feature is
-  an Ori change first; this package may require it only once an Ori release advertises it, and the README
-  compatibility note names that Ori version.
+  require up to 24. From `0.15.0` the Base adds `home_setup_intro_v1`,
+  `home_overview_v1` and `home_manager_actions_v1`, in that order after the
+  first 18 features. Ori `v0.0.144` is the first stable release to advertise
+  all 21. Older hosts keep a compatible package. Only require a new feature
+  once an Ori release advertises it and name that release in the README
+  compatibility note.
 - `protocol` stays `{min 1, max 1}`.
 - `allowed_project_attachments` names exactly the REAPER plugin's
   `reaper-song` blueprint with `reaper-song-team` v1, then its `reaper-studio`

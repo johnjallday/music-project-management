@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.15.0 — Choose active songs and plan a studio session
+
+**Requires Ori `v0.0.144` or later.** This is the first stable Ori release
+to advertise all 21 required host features, including `home_setup_intro_v1`,
+`home_overview_v1` and `home_manager_actions_v1`. Older hosts keep their
+compatible package. Existing Bases adopt the new experience only through
+Ori's reviewed Base update.
+
+- The linked-folder invitation introduces the Music Production Base with
+  a studio illustration, alternative text and three ways it can help.
+  Ori supplies counts, team and access changes, disclosures and confirmation.
+- Overview shows **Recently saved** until you choose **Active songs**, with
+  **Your team** alongside. A recent save proves neither priority nor progress.
+- The Portfolio Manager offers to recap an open plan or asks which songs are
+  active. It explains a session suggestion using your saved recap, explicit
+  priority or next action. You can switch songs, postpone, or set a time
+  and edit a goal yourself. Saving a plan starts no ticket and opens no app.
+- **Other suggestions** keeps song details a separate review. Ori checks
+  eligibility on each press. The package requests no new reads or grants.
+  **Songs**, **Manage songs**, the project teams, attachments, profile,
+  card and sheet stay unchanged.
+
 ## 0.14.0 — Songs from other apps go on the map
 
 - The package ships its first blueprint, `plain-song` (version 1): the **plain

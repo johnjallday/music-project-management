@@ -8,12 +8,13 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
 from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.14.0"
+PLUGIN_VERSION = "0.15.0"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -36,9 +37,8 @@ RESOURCE_WORKSPACES_FEATURE = "resource_workspaces_v1"
 PROJECT_CARD_WORDS_FEATURE = "project_card_words_v1"
 HOME_CREATION_NAME_FEATURE = "home_creation_name_v1"
 HOME_SHEET_FEATURE = "home_sheet_v1"
-# The dashboard declares both kinds Ori knows. Since 0.8.0: a file tree, which
-# Ori draws on the Home's Files tab (Last saved, Tempo, Length and Tracks), and
-# the Home opens there.
+# Since 0.8.0 Ori draws the declared file tree on the Base's Files tab.
+# Since 0.13.0 the only declared column is Last saved.
 DASHBOARD_TREE_FEATURE = "plugin_dashboard_tree_v1"
 # The card's Tags field is of kind tags: a few short values per song that only
 # the owner sets, and Ori offers, adds to or removes from many songs and
@@ -96,9 +96,15 @@ PROJECT_CARD_TAG_KINDS_FEATURE = "project_card_tag_kinds_v1"
 # package may ship a team for that Base only with the second: an Ori with it
 # also picks each song's team by its file type. The Ori release that first
 # advertises home_project_teams_v1 also lets a manifest require up to 24
-# features; an older Ori refuses this release and keeps using 0.13.0.
+# features. An older Ori refuses 0.14.0 and keeps using 0.13.0.
 TEMPLATE_GROUP_REQUIREMENTS_FEATURE = "template_group_requirements_v1"
 HOME_PROJECT_TEAMS_FEATURE = "home_project_teams_v1"
+# Since 0.15.0. Ori v0.0.144 is the first stable release to advertise all
+# 21 required features, including these three. Existing Bases adopt the
+# setup introduction, Overview and manager actions by reviewed update only.
+HOME_SETUP_INTRO_FEATURE = "home_setup_intro_v1"
+HOME_OVERVIEW_FEATURE = "home_overview_v1"
+HOME_MANAGER_ACTIONS_FEATURE = "home_manager_actions_v1"
 REQUIRED_HOST_FEATURES = (
     HOST_FEATURE, HOME_PROFILE_FEATURE, RESOURCE_WORKSPACES_FEATURE, PROJECT_CARD_WORDS_FEATURE,
     HOME_CREATION_NAME_FEATURE, HOME_SHEET_FEATURE, DASHBOARD_TREE_FEATURE, PROJECT_CARD_TAGS_FIELD_FEATURE,
@@ -106,8 +112,32 @@ REQUIRED_HOST_FEATURES = (
     DASHBOARD_SCREENS_FEATURE, DASHBOARD_LIST_SCREEN_FEATURE, DASHBOARD_HOME_FILL_FEATURE,
     HOME_DISPLAY_WORDS_FEATURE, PROJECT_CARD_TAG_KINDS_FEATURE,
     TEMPLATE_GROUP_REQUIREMENTS_FEATURE, HOME_PROJECT_TEAMS_FEATURE,
+    HOME_SETUP_INTRO_FEATURE, HOME_OVERVIEW_FEATURE, HOME_MANAGER_ACTIONS_FEATURE,
 )
 MAX_REQUIRED_HOST_FEATURES = 24
+# Only the reviewed transparent studio export may ship, even if a replacement
+# comes with its own matching manifest digest.
+STUDIO_PATH = "artwork/studio.png"
+STUDIO_SHA256 = "a25977849fe22d9a1a32fe267a1a9d528e8ee770d3b0c4950837008ffbd89843"
+MAX_ARTWORK_BYTES = 1 << 20
+SONG_STAGES = ("idea", "writing", "recording", "editing", "mixing", "mastering")
+# Music ranks the prompts. Ori evaluates the evidence and opens its own
+# screens. A details review belongs under Other suggestions, never first.
+MANAGER_SUGGESTIONS = (
+    ("open_goal", "recap"),
+    ("no_active", "choose_active"),
+    ("recap", "plan_session"),
+    ("priority", "plan_session"),
+    ("next_action", "plan_session"),
+    ("active", "plan_session"),
+    ("details_available", "review_details"),
+)
+SESSION_GUIDANCE = (
+    "open plan", "ask which songs are active", "saved recap, explicit priority or next action",
+    "a recent save proves neither priority nor progress", "ask how much time they have",
+    "timed manual plan", "editable goal",
+    "switch songs or postpone", "review before saving", "other suggestions", "ticket",
+)
 # The page and the four data groups it reads (Ori's docs/plugin-dashboards.md):
 # the Home's songs, the numbers its sheet holds for them, their tags and
 # groups, and how the filling in stands. All are read only. The three screens
@@ -309,16 +339,31 @@ def require(condition: bool, message: str) -> None:
         raise ValidationError(message)
 
 
+def same_json(value: Any, expected: Any) -> bool:
+    """Preserve JSON types in pinned declarations. Python equates 1, 1.0 and True."""
+    return json.dumps(value, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    # A second experience or action must not silently replace the first.
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 def load_json(path: Path) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValidationError(f"cannot read valid JSON from {path}: {exc}") from exc
     require(isinstance(value, dict), f"{path} must contain a JSON object")
     return value
 
 
 def require_keys(value: dict[str, Any], required: set[str], allowed: set[str], label: str) -> None:
+    require(isinstance(value, dict), f"{label} must be an object")
     missing = sorted(required - value.keys())
     extra = sorted(value.keys() - allowed)
     require(not missing, f"{label} is missing keys: {', '.join(missing)}")
@@ -383,14 +428,14 @@ def validate_plain_song(root: Path) -> None:
     require_keys(template, PLAIN_SONG_TEMPLATE_KEYS, PLAIN_SONG_TEMPLATE_KEYS, "plain song blueprint")
     profile_text(template["name"], 120, "plain song blueprint name")
     require(isinstance(template["description"], str) and 0 < len(template["description"]) <= 1000, "plain song blueprint description must be 1 to 1000 characters")
-    require(template["group_requirement"] == PLAIN_SONG_GROUP_REQUIREMENT, "the plain song team must need an existing Base (schema 2, policy required, missing_home existing_only)")
-    require(template["project_connection"] == PLAIN_SONG_CONNECTION, f"the plain song team must connect existing songs only, of the file types {', '.join(PLAIN_SONG_ENTRY_EXTENSIONS)}")
+    require(same_json(template["group_requirement"], PLAIN_SONG_GROUP_REQUIREMENT), "the plain song team must need an existing Base (schema 2, policy required, missing_home existing_only)")
+    require(same_json(template["project_connection"], PLAIN_SONG_CONNECTION), f"the plain song team must connect existing songs only, of the file types {', '.join(PLAIN_SONG_ENTRY_EXTENSIONS)}")
     project = template["assistant_project"]
     require(isinstance(project, dict), "plain song assistant_project must be an object")
     project_keys = {"schema_version", "version", "id", "home", "roles"}
     require_keys(project, project_keys, project_keys, "plain song assistant_project")
-    require(project["schema_version"] == 1 and project["version"] == 1 and project["id"] == "plain-song-team", "plain song team identity must be plain-song-team, schema and version 1")
-    require(project["home"] == PLAIN_SONG_HOME_REFERENCE, "the plain song team must join this package's own Base, versions 1 to 1")
+    require(same_json(project["schema_version"], 1) and same_json(project["version"], 1) and project["id"] == "plain-song-team", "plain song team identity must be plain-song-team, schema and version 1")
+    require(same_json(project["home"], PLAIN_SONG_HOME_REFERENCE), "the plain song team must join this package's own Base, versions 1 to 1")
     roles = project["roles"]
     require(isinstance(roles, list) and len(roles) == 1 and isinstance(roles[0], dict), "the plain song team has exactly one role, the Song Assistant")
     role = roles[0]
@@ -485,12 +530,100 @@ def profile_text(value: Any, limit: int, label: str) -> None:
     require(not any(ord(char) < 32 or ord(char) == 127 for char in value), f"{label} must be one line of plain text")
 
 
+def validate_studio_png(root: Path) -> None:
+    """Check the file independently of the manifest at the one approved path."""
+    path = root / STUDIO_PATH
+    require(path.parent.is_dir() and not path.parent.is_symlink(), "artwork must be a local directory")
+    require(path.is_file() and not path.is_symlink(), f"{STUDIO_PATH} must be a regular file")
+    require(list(path.parent.iterdir()) == [path], "artwork may contain only studio.png")
+    with path.open("rb") as image:
+        data = image.read(MAX_ARTWORK_BYTES + 1)
+    require(len(data) <= MAX_ARTWORK_BYTES, "studio.png exceeds 1 MiB")
+    require(len(data) >= 33 and data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"),
+            "studio.png needs a PNG header")
+    width, height = struct.unpack_from(">II", data, 16)
+    require(1 <= width <= 1600 and 1 <= height <= 1600, "studio.png dimensions must be within 1600 by 1600")
+    require(data[24:26] == b"\x08\x06", "studio.png must be an 8-bit RGBA export")
+    require(hashlib.sha256(data).hexdigest() == STUDIO_SHA256, "studio.png differs from the reviewed studio artwork")
+
+
+def experience_text(value: Any, label: str, limit: int = 120) -> None:
+    profile_text(value, limit, label)
+    require(value.isprintable(), f"{label} must be one line of printable text")
+    require(not any(ch in value for ch in "<>{}/\\[]*$~`"), f"{label} contains markup, a path or a template")
+    require(not re.search(r"^#|_\S.*_|%\w|&\w+;", value), f"{label} contains markup or a template")
+    require(not re.search(r"\b[a-zA-Z][\w+.-]*:\S|\w\.[a-zA-Z]", value), f"{label} contains a link or path")
+
+
+def distinct_lines(lines: Any, label: str, minimum: int, limit: int) -> None:
+    count = "exactly 3" if minimum == 3 else "1 to 3"
+    require(isinstance(lines, list) and minimum <= len(lines) <= 3, f"{label} needs {count} lines")
+    for line in lines:
+        experience_text(line, label, limit)
+    require(len(set(lines)) == len(lines), f"{label} must be distinct")
+
+
+def validate_experience(experience: Any) -> None:
+    keys = {"schema_version", "artwork", "setup_intro", "overview", "manager_actions"}
+    require_keys(experience, keys, keys, "experience")
+    require(same_json(experience["schema_version"], 1), "experience schema_version must be 1")
+
+    artwork = experience["artwork"]
+    keys = {"path", "sha256", "alt"}
+    require_keys(artwork, keys, keys, "experience artwork")
+    require(artwork["path"] == STUDIO_PATH, f"experience artwork must use {STUDIO_PATH}")
+    require(artwork["sha256"] == STUDIO_SHA256, "experience artwork must declare the reviewed studio SHA256")
+    experience_text(artwork["alt"], "artwork alt", 240)
+
+    setup = experience["setup_intro"]
+    keys = {"title", "intro", "benefits"}
+    require_keys(setup, keys, keys, "setup_intro")
+    experience_text(setup["title"], "setup title")
+    experience_text(setup["intro"], "setup intro", 240)
+    distinct_lines(setup["benefits"], "setup benefits", 1, 120)
+
+    overview = experience["overview"]
+    labels = ("welcome", "active", "recent", "team", "other", "empty")
+    keys = set(labels) | {"intro", "panels", "stages"}
+    require_keys(overview, keys, keys, "overview")
+    for field in labels:
+        experience_text(overview[field], f"overview {field}")
+    experience_text(overview["intro"], "overview intro", 240)
+    require(overview["panels"] in (["projects", "team"], ["team", "projects"]),
+            "overview panels must list projects and team once each")
+    stages = overview["stages"]
+    require(isinstance(stages, list) and 1 <= len(stages) <= len(SONG_STAGES), "overview needs 1 to 6 stages")
+    seen = set()
+    for stage in stages:
+        keys = {"id", "label"}
+        require_keys(stage, keys, keys, "overview stage")
+        require(stage["id"] in SONG_STAGES and stage["id"] not in seen, "unknown or repeated song stage")
+        seen.add(stage["id"])
+        experience_text(stage["label"], "stage label", 40)
+
+    manager = experience["manager_actions"]
+    keys = {"suggestions", "default_goal", "steps"}
+    require_keys(manager, keys, keys, "manager_actions")
+    experience_text(manager["default_goal"], "default goal")
+    distinct_lines(manager["steps"], "session steps", 3, 100)
+    suggestions = manager["suggestions"]
+    require(isinstance(suggestions, list) and len(suggestions) == len(MANAGER_SUGGESTIONS),
+            "manager_actions needs all seven suggestions")
+    for item, (evidence, action) in zip(suggestions, MANAGER_SUGGESTIONS):
+        keys = {"evidence", "action", "title", "label"}
+        require_keys(item, keys, keys, "manager suggestion")
+        require((item["evidence"], item["action"]) == (evidence, action),
+                f"expected {evidence} with {action} in Music suggestion order")
+        experience_text(item["title"], f"{evidence} title")
+        experience_text(item["label"], f"{evidence} label")
+
+
 def validate_home_profile(profile: Any) -> None:
     """The closed home_profile section: display words only, four host-known kinds."""
     require(isinstance(profile, dict), "home_profile must be an object")
     keys = {"schema_version", "title", "intro", "fields"}
     require_keys(profile, keys, keys, "home_profile")
-    require(profile["schema_version"] == 1, "home_profile schema_version must be 1")
+    require(same_json(profile["schema_version"], 1), "home_profile schema_version must be 1")
     profile_text(profile["title"], 60, "home_profile title")
     profile_text(profile["intro"], 240, "home_profile intro")
     fields = profile["fields"]
@@ -515,7 +648,7 @@ def validate_project_card(card: Any) -> None:
     require(isinstance(card, dict), "project_card must be an object")
     keys = {"schema_version", "noun", "noun_plural", "roster_title", "facts", "fields"}
     require_keys(card, keys, keys, "project_card")
-    require(card["schema_version"] == 1, "project_card schema_version must be 1")
+    require(same_json(card["schema_version"], 1), "project_card schema_version must be 1")
     profile_text(card["noun"], 40, "project_card noun")
     profile_text(card["noun_plural"], 40, "project_card noun_plural")
     profile_text(card["roster_title"], 60, "project_card roster_title")
@@ -605,8 +738,7 @@ def validate_project_sheet(sheet: Any) -> None:
     for column in sheet["columns"]:
         require(isinstance(column, dict), "project_sheet columns must be objects")
         require_keys(column, {"id", "type", "consent_group"}, {"id", "type", "limits", "consent_group"}, f"project_sheet column {column.get('id')}")
-    # Serialized, so that 1 and 1.0, or 1 and true, are not the same value.
-    require(json.dumps(sheet, sort_keys=True) == json.dumps(PROJECT_SHEET, sort_keys=True), "project_sheet must be exactly the six reviewed columns, in order")
+    require(same_json(sheet, PROJECT_SHEET), "project_sheet must be exactly the six reviewed columns, in order")
 
 
 def validate_resource_attachment(attachment: Any) -> None:
@@ -617,7 +749,7 @@ def validate_resource_attachment(attachment: Any) -> None:
     require(attachment["workspace_kind"] == "resource", 'the second Home attachment must declare workspace_kind "resource"')
     profile_text(attachment["label"], 60, "Home resource attachment label")
     profile_text(attachment["description"], 240, "Home resource attachment description")
-    require(attachment == RESOURCE_ATTACHMENT, "Home resource attachment must be exactly the reviewed REAPER Studio contract")
+    require(same_json(attachment, RESOURCE_ATTACHMENT), "Home resource attachment must be exactly the reviewed REAPER Studio contract")
 
 
 def validate_home(home: dict[str, Any]) -> None:
@@ -625,7 +757,7 @@ def validate_home(home: dict[str, Any]) -> None:
         "schema_version", "version", "id", "station_name", "station_description",
         "default_primary_name", "hire_title", "hire_description", "disabled_message",
         "suggestion_required_capabilities", "roles", "stages", "reflection",
-        "allowed_project_attachments",
+        "allowed_project_attachments", "experience",
     }
     allowed = required | {"home_profile", "project_card", "project_sheet", "default_home_name"}
     require_keys(home, required, allowed, "assistant program Home")
@@ -638,7 +770,8 @@ def validate_home(home: dict[str, Any]) -> None:
     validate_project_card(home["project_card"])
     require("project_sheet" in home, "this release must declare the sheet")
     validate_project_sheet(home["project_sheet"])
-    require(home["schema_version"] == 1 and home["version"] == 1, "Home schema/version must be 1")
+    validate_experience(home["experience"])
+    require(same_json(home["schema_version"], 1) and same_json(home["version"], 1), "Home schema/version must be 1")
     require(home["id"] == HOME_ID and ID_PATTERN.fullmatch(home["id"]), "Home identity is invalid")
     require(home["station_name"] == HOME_STATION_NAME, "Home station name is inconsistent")
     require(home["suggestion_required_capabilities"] == [], "Home suggestions must not require a project-provider capability")
@@ -655,6 +788,8 @@ def validate_home(home: dict[str, Any]) -> None:
     require(manager.get("skills") == [SKILL_ID], "Portfolio Manager must bind only the packaged management skill")
     require(len(manager["system_prompt"].encode("utf-8")) <= MAX_MANAGER_PROMPT_BYTES, f"Portfolio Manager prompt exceeds {MAX_MANAGER_PROMPT_BYTES} UTF-8 bytes")
     prompt = manager["system_prompt"].lower()
+    for marker in SESSION_GUIDANCE:
+        require(marker in prompt, f"Portfolio Manager prompt omits session guidance {marker!r}")
     for marker in ("catalog-only", "exact-link", "project blueprint", "goal or recap", "proposal is inert", "observed activity", "advertised", "file movement", "saving a proposal is not applying it", "canonical host confirmation", "canonical receipts"):
         require(marker in prompt, f"Portfolio Manager prompt omits {marker!r} boundary")
     # The optional REAPER Studio is a resource workspace, never a song: it holds
@@ -681,9 +816,9 @@ def validate_home(home: dict[str, Any]) -> None:
 
     attachments = home["allowed_project_attachments"]
     require(isinstance(attachments, list) and len(attachments) == 3, "Home must allow exactly three attachments: the REAPER song team, the REAPER Studio resource team, then the plain song team")
-    require(attachments[0] == PROJECT_ATTACHMENT, "the first Home attachment must be the reviewed REAPER project-team contract, with no resource fields")
+    require(same_json(attachments[0], PROJECT_ATTACHMENT), "the first Home attachment must be the reviewed REAPER project-team contract, with no resource fields")
     validate_resource_attachment(attachments[1])
-    require(attachments[2] == PLAIN_SONG_ATTACHMENT, "the third Home attachment must be this package's own plain song team, with no resource fields")
+    require(same_json(attachments[2], PLAIN_SONG_ATTACHMENT), "the third Home attachment must be this package's own plain song team, with no resource fields")
 
     serialized = json.dumps(home).lower()
     for forbidden in ("reaper_live_control", "runtime_provider", "entrypoint", "setup_quest", "command", "filesystem_root", RECENTS_OPERATION):
@@ -693,16 +828,17 @@ def validate_home(home: dict[str, Any]) -> None:
 def validate_ori_manifest(manifest: dict[str, Any], claude: dict[str, Any]) -> None:
     required = {"schema_version", "name", "version", "protocol", "requires_host_features", "dashboard", "capabilities", "services", "blueprints", "assistant_program_homes"}
     require_keys(manifest, required, required, "Ori plugin manifest")
-    require(manifest["schema_version"] == 1, "Ori contribution schema must be 1")
+    require(same_json(manifest["schema_version"], 1), "Ori contribution schema must be 1")
     require(manifest["name"] == claude["name"] == PLUGIN_ID, "manifest plugin names do not match")
     require(manifest["version"] == claude["version"] == PLUGIN_VERSION, "manifest plugin versions do not match")
-    require(manifest["protocol"] == {"min": 1, "max": 1}, "Ori protocol range must be exactly v1")
+    require(same_json(manifest["protocol"], {"min": 1, "max": 1}), "Ori protocol range must be exactly v1")
     require(len(REQUIRED_HOST_FEATURES) <= MAX_REQUIRED_HOST_FEATURES, f"Ori lets a manifest require at most {MAX_REQUIRED_HOST_FEATURES} host features")
-    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES), "Ori package must require the independent Home, Home profile, resource workspace, project card words, Home creation name, Home sheet, dashboard tree, project card tags field, dashboard page, dashboard page-and-tree, dashboard Home labels, dashboard screens, dashboard list-screen, dashboard Home fill, Home display words, project card tag kinds, template group requirements and Base project teams host features, in that order")
+    require(manifest["requires_host_features"] == list(REQUIRED_HOST_FEATURES),
+            f"Ori package must require these host features in order: {', '.join(REQUIRED_HOST_FEATURES)}")
     require(manifest["dashboard"] == DASHBOARD, "the dashboard must be exactly the Songs page (dashboard/index.html, reading home.projects, home.sheet, home.labels and home.fill, and asking only for the home.project, home.project_list and home.fill screens) beside the declared file tree (Last saved only; newest save first), with no service, operations, hosts or keys")
     require(manifest["capabilities"] == [], "music package must not install a capability")
     require(manifest["services"] == [], "music package must not contain a runtime service")
-    require(manifest["blueprints"] == [PLAIN_SONG_BLUEPRINT], "music package must contain exactly one blueprint, the plain song team (plain-song, version 1, no capability)")
+    require(same_json(manifest["blueprints"], [PLAIN_SONG_BLUEPRINT]), "music package must contain exactly one blueprint, the plain song team (plain-song, version 1, no capability)")
     homes = manifest["assistant_program_homes"]
     require(isinstance(homes, list) and len(homes) == 1 and isinstance(homes[0], dict), "Ori package must contain exactly one Home declaration")
     validate_home(homes[0])
@@ -732,6 +868,8 @@ def validate_skill(root: Path) -> None:
     for marker in ("catalog-only", "exact link", "declared role", "goal or recap"):
         require(marker in text.lower(), f"portable Home skill omits {marker!r} guidance")
     lowered = " ".join(text.lower().split())
+    for marker in SESSION_GUIDANCE:
+        require(marker in lowered, f"portable Home skill omits session guidance {marker!r}")
     require("## arrange the workspace" in lowered, "portable Home skill omits the workspace arrangement section")
     for marker in ("inert", "observed activity", "unknown", "logical collections", "file movement",
                    "advertised", "incomplete", "correct conversationally", "its own capability and approval",
@@ -787,6 +925,7 @@ def main() -> int:
         ori = load_json(ori_path)
         validate_claude_manifest(root, claude)
         validate_ori_manifest(ori, claude)
+        validate_studio_png(root)
         validate_plain_song(root)
         validate_dashboard_page(root)
         validate_skill(root)
@@ -797,6 +936,7 @@ def main() -> int:
     print(f"validated {PLUGIN_ID} {PLUGIN_VERSION}")
     print(f"claude_manifest_sha256={sha256(claude_path)}")
     print(f"ori_manifest_sha256={sha256(ori_path)}")
+    print(f"studio_png_sha256={sha256(root / STUDIO_PATH)}")
     print(f"skill_sha256={sha256(root / 'skills' / SKILL_ID / 'SKILL.md')}")
     return 0
 
