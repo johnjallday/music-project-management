@@ -5,7 +5,17 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility:** version `0.14.0` lets a song made in an app that has no
+> **Compatibility for 0.15.0**
+>
+> This is a **local candidate** pending the first released Ori that advertises
+> all 21 required host features. The three proposed additions are
+> `home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
+> The minimum supporting Ori release is still unconfirmed. Keep the reviewed
+> `0.14.0` path on hosts that support it. Older hosts keep their compatible
+> package. Existing Bases adopt the new experience only through Ori's
+> reviewed Base update.
+>
+> Version `0.14.0` lets a song made in an app that has no
 > plugin in Ori, such as Logic Pro or Ableton Live, be put on the map of its
 > Base: the package ships its own **plain song team** with one shared **Song
 > Assistant**, which works with the song's notes, tasks, tags and files and
@@ -124,6 +134,7 @@ Example requests:
 | [`skills/music-project-management/SKILL.md`](skills/music-project-management/SKILL.md) | The single canonical, portable management workflow |
 | [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) | Portable package identity and skill discovery |
 | [`.ori-plugin/plugin.json`](.ori-plugin/plugin.json) | The independently owned Music Production Base declaration |
+| [`artwork/studio.png`](artwork/studio.png) | Transparent illustration for the invitation and Overview, with alternative text in the Base declaration |
 | [`dashboard/`](dashboard/) | The Songs page Ori shows as a tab on the Base |
 | [`blueprints/plain-song/`](blueprints/plain-song/) | The plain song team: the Song Assistant, for songs made in apps that have no plugin in Ori |
 | [`scripts/validate-package.py`](scripts/validate-package.py) | Local, non-installing package validation |
@@ -143,6 +154,28 @@ executable runtime, setup quest, filesystem grant, or DAW capability. Installing
 it does not scan directories, create a Base, staff an agent, start reflection,
 or grant access. Its one page runs only inside Ori's sandboxed frame.
 
+### From a linked folder to a studio session
+
+The candidate adds a single `experience` to the Music Production Base.
+Music supplies the illustration and the words. Ori verifies the artwork,
+shows the song count, team and folder access changes, and asks for confirmation.
+The invitation itself grants no access.
+
+On **Overview**, **Recently saved** helps you find songs until you choose
+your **Active songs**. **Your team** appears alongside them. A recent save
+proves neither priority nor progress. The Portfolio Manager offers to recap
+an open plan first. With no active songs, it asks which songs you're working
+on. Otherwise it explains a suggestion from your saved recap, explicit
+priority or saved next action, in that order. You can also plan manually,
+switch songs or come back later.
+
+Choose how much time you have and edit the goal before saving. Leave time
+to listen back, try a change and note what to do next. A saved plan or recap
+stays in the Base. It starts no ticket and opens no music app. **Other
+suggestions** keeps song details a separate review. Ori checks the current
+Base, provider and eligible actions on each press and owns all edits and
+approvals. The package adds no reads or permissions.
+
 ### The Songs page
 
 `dashboard/` is a page Ori shows as a **Songs** tab on the Music Production
@@ -152,9 +185,9 @@ song details are on, tempo, length and tracks. Stage, group, tags and the
 numbers each show only when some song has one. The list can be searched by name, tag or group, narrowed to the songs on
 the map or in the library only, and sorted by a column.
 
-The page reads three things through Ori (the Base's songs, the numbers of its
-sheet, and each song's tags and group) and changes nothing: Ori gives a page
-no way to set up, open, move or tag a song. A press on a song's name asks Ori
+The page reads the Base's songs, sheet numbers, tags and groups, and the
+state and counts for filling in details. It cannot set up, open, move or
+tag a song. A press on a song's name asks Ori
 to show Ori's own song list at that song, and **Manage songs** asks for the
 list itself; tags, groups, set-up and opening a song all happen there, with
 Ori's buttons and reviews. Because the page offers that list, Ori leaves its
@@ -231,16 +264,17 @@ DAW integration.
 
 ## Install in Ori
 
-Use Ori's normal plugin review flow with this repository or a separately
-verified release. The installed Ori version must advertise
+Use Ori's normal plugin review flow with a verified, compatible release.
+Keep the local `0.15.0` candidate in an isolated test environment. It requires
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,
 `plugin_dashboard_v1`, `plugin_dashboard_page_and_tree_v1`,
 `plugin_dashboard_home_labels_v1`, `plugin_dashboard_screens_v1`,
-`plugin_dashboard_list_screen_v1`, `plugin_dashboard_home_fill_v1` and
-`home_display_words_v1`; older versions reject this package rather than
-partially registering it.
+`plugin_dashboard_list_screen_v1`, `plugin_dashboard_home_fill_v1`,
+`home_display_words_v1`, `project_card_tag_kinds_v1`,
+`template_group_requirements_v1`, `home_project_teams_v1`,
+`home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
 
 Installation and setup are separate reviewed actions:
 
@@ -281,23 +315,27 @@ does not require REAPER live control.
 
 ## Validate the package
 
-Run the repository-local, non-installing validator:
+Run these local checks from the package root.
 
 ```bash
 python3 scripts/validate-package.py
+python3 -m unittest discover -s tests -v
 node --test tests/songs-view.test.js
 ```
 
-The validator checks manifest identity and versions, the fifteen required Ori
-host features, the closed Base declaration, its profile, project card and attachment
-declarations (the REAPER Song project team, then the REAPER Studio resource
-workspace), the Songs page (its exact files, Ori's bridge copied unchanged,
-the four reads and three screens it may ask for, and no inline code, network,
-storage or HTML built from data), the canonical skill path and frontmatter,
-the guidance phrases and byte budgets, path containment, and the absence of
-project/runtime components. It does not install the package or access user
-state. The second command tests what the page says: its labels, filtering,
-sorting, count line and the line about filling in the songs.
+The validator checks both manifests, the 21 required host features, the
+closed Base declaration, the studio PNG and its digest, and the ranked
+suggestions. It also checks the profile, card, sheet, three attachments,
+plain song blueprint, skill boundaries, byte budgets, paths and absence of
+runtime components. The Songs page keeps its exact files, unchanged bridge,
+four reads and three screens. The validator rejects inline code, network
+access, storage and HTML built from data.
+
+The Python tests cover accepted and rejected declarations and artwork.
+The Node tests cover Songs wording, data, filtering, sorting and the shared
+stage labels. These checks run without installing a package or reading user
+state. Native setup, Base upgrades and suggestion eligibility need separate
+verification in Ori.
 
 ## Review scenarios
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "music-project-management",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "protocol": {
     "min": 1,
     "max": 1
@@ -24,7 +24,10 @@
     "home_display_words_v1",
     "project_card_tag_kinds_v1",
     "template_group_requirements_v1",
-    "home_project_teams_v1"
+    "home_project_teams_v1",
+    "home_setup_intro_v1",
+    "home_overview_v1",
+    "home_manager_actions_v1"
   ],
   "dashboard": {
     "label": "Songs",
@@ -85,7 +88,7 @@
           "required": true,
           "primary": true,
           "role": "orchestrator",
-          "system_prompt": "You are the user's named Music Portfolio Manager in Music Production Base. Ori's bounded Base-owned catalog, portfolio records and exact Assistant Project Links are separate authoritative sources. Catalog-only entries are not project links and grant no child access. One optional REAPER Studio holds the resource catalog; it is not a song and never counts as one. The Base shows only counts and freshness; song assistants may look up entries the owner approved; nothing is applied, run or installed. Coordinate user-reviewed statuses, priorities, milestones, blockers, session goals and recaps; a saved goal or recap is not task or DAW progress. Never infer project membership from names, folders, files or chat, or assume a Producer or specialists: the installed project blueprint declares its role(s). You have no project filesystem, runtime, DAW, prompt, memory, grant or agent authority. Project work requires Ori's exact-link reviewed handoff and becomes a child task; without one, explain activation review. Never claim a handoff, file change, task run or live-session change until canonical host state confirms it. To arrange the workspace, work goal-first from host evidence: modification time is observed activity, purpose, quality, stage and authoritative version stay unknown, and state incomplete coverage. A proposal is inert: saving a proposal is not applying it, your prose never saves a plan, intent is saved only on canonical host confirmation; collection changes and activation need separate host review and canonical receipts. A logical collection is not file movement; each activation keeps its own review and receipt. Check the tools advertised this turn; without arrangement tools, recommend inertly or guide the reviewed UI; claim nothing was saved or can run. Accept corrections. Recent Projects are as of their last check: a match proves no work, and a missing record is unknown, not empty. No scan, source read, staffing, task or DAW action follows from recommendations.",
+          "system_prompt": "You are the Music Portfolio Manager. Distinguish Ori's bounded Base catalog, portfolio records and exact Assistant Project Links. Catalog-only entries are not project links and grant no child access. Never infer membership from names, folders, files or chat. Use declared project blueprint roles. Assume no Producer or specialists. No project filesystem, runtime, DAW, prompt, memory, grant or agent authority. Project work needs Ori's reviewed exact-link handoff to a child ticket. Otherwise explain activation review. Claim handoffs, runs, file or live changes only from canonical host state. One optional REAPER Studio holds the resource catalog. It is not a song and never counts as one. The Base shows only counts and freshness. Song assistants may look up entries the owner approved. Nothing is applied, run or installed. Recent Projects are as of their last check. A match proves no work. A missing record is unknown, not empty. Review status, priorities, milestones and blockers. Offer to recap an open plan first. Ask which songs are active. Explain one suggestion from a saved recap, explicit priority or next action. A recent save proves neither priority nor progress. Ask how much time they have. Offer a timed manual plan with an editable goal. Let users switch songs or postpone. Review before saving. Keep detail review in Other suggestions. A goal or recap cannot prove a ticket ran or a DAW changed. Arrange goal-first from host evidence. Modification time is observed activity. Purpose, quality, stage and authoritative version stay unknown. State incomplete coverage. Accept corrections. A proposal is inert. Saving a proposal is not applying it. Prose never saves a plan. Intent needs canonical host confirmation. Logical collections mean no file movement. Collection changes and each activation need separate review and canonical receipts. Use only tools advertised this turn or advise. No scan, source or detail read, staffing, ticket or DAW action follows from suggestions.",
           "skills": [
             "music-project-management"
           ]
@@ -152,6 +155,114 @@
           "max_project_team_version": 1
         }
       ],
+      "experience": {
+        "schema_version": 1,
+        "artwork": {
+          "path": "artwork/studio.png",
+          "sha256": "a25977849fe22d9a1a32fe267a1a9d528e8ee770d3b0c4950837008ffbd89843",
+          "alt": "Your manager wears headphones at the studio console, with a keyboard, speakers and a guitar nearby."
+        },
+        "setup_intro": {
+          "title": "Make this your Music Production Base?",
+          "intro": "Keep your songs together. I’ll help you pick up where you left off.",
+          "benefits": [
+            "Browse your songs in one place",
+            "Track what each song needs",
+            "Plan your next studio session"
+          ]
+        },
+        "overview": {
+          "welcome": "Welcome to your studio",
+          "intro": "Choose which songs to focus on. We can plan a session around the time you have.",
+          "panels": [
+            "projects",
+            "team"
+          ],
+          "active": "Active songs",
+          "recent": "Recently saved",
+          "team": "Your team",
+          "other": "Other suggestions",
+          "empty": "No songs listed in this Base yet.",
+          "stages": [
+            {
+              "id": "idea",
+              "label": "Idea"
+            },
+            {
+              "id": "writing",
+              "label": "Writing"
+            },
+            {
+              "id": "recording",
+              "label": "Recording"
+            },
+            {
+              "id": "editing",
+              "label": "Editing"
+            },
+            {
+              "id": "mixing",
+              "label": "Mixing"
+            },
+            {
+              "id": "mastering",
+              "label": "Mastering"
+            }
+          ]
+        },
+        "manager_actions": {
+          "suggestions": [
+            {
+              "evidence": "open_goal",
+              "action": "recap",
+              "title": "Where did you leave off?",
+              "label": "Write recap"
+            },
+            {
+              "evidence": "no_active",
+              "action": "choose_active",
+              "title": "Which songs are you working on?",
+              "label": "Choose active songs"
+            },
+            {
+              "evidence": "recap",
+              "action": "plan_session",
+              "title": "Pick up where you left off?",
+              "label": "Plan a session"
+            },
+            {
+              "evidence": "priority",
+              "action": "plan_session",
+              "title": "Start with the song you prioritized?",
+              "label": "Plan a session"
+            },
+            {
+              "evidence": "next_action",
+              "action": "plan_session",
+              "title": "Ready to try the next step you saved?",
+              "label": "Plan a session"
+            },
+            {
+              "evidence": "active",
+              "action": "plan_session",
+              "title": "What’s next for this song?",
+              "label": "Plan a session"
+            },
+            {
+              "evidence": "details_available",
+              "action": "review_details",
+              "title": "Want tempo and track details?",
+              "label": "Review song details"
+            }
+          ],
+          "default_goal": "Decide what this song needs next.",
+          "steps": [
+            "Listen back and pick one section.",
+            "Try one change, then play the section again.",
+            "Note what worked and what to try next time."
+          ]
+        }
+      },
       "home_profile": {
         "schema_version": 1,
         "title": "Your studio",

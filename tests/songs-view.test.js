@@ -67,6 +67,14 @@ test('a stage has words; "unknown" and an ordinary status have none', () => {
   assert.equal(view.stageLabel('toString', 'constructor'), '');
 });
 
+test('Overview and Songs use the same six production stages', () => {
+  const home = require('../.ori-plugin/plugin.json').assistant_program_homes[0];
+  const stages = home.experience.overview.stages;
+  assert.deepEqual(stages.map(stage => stage.id),
+    ['idea', 'writing', 'recording', 'editing', 'mixing', 'mastering']);
+  for (const stage of stages) assert.equal(stage.label, view.stageLabel(stage.id, ''));
+});
+
 test('a Stage column is worth showing only once a song has a stage or a worded status', () => {
   assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: '', status: 'active' }]), false);
   assert.equal(view.anyStage([]), false);
@@ -251,6 +259,18 @@ test('the project list decides the songs; the sheet only adds their numbers', ()
     { onMap: songs[2].onMap, saved: songs[2].lastSavedAt, tempo: songs[2].tempo, stage: songs[2].stage },
     { onMap: false, saved: '', tempo: null, stage: '' }
   );
+});
+
+test('last saved sorts songs without assigning a status, stage or next action', () => {
+  const songs = view.mergeSongs([
+    { id: 'a', name: 'Earlier', last_saved_at: savedOn(2026, 11, 4), next_action: 'Compare takes' },
+    { id: 'b', name: 'Recent', last_saved_at: savedOn(2026, 12, 6) }
+  ], []);
+  const sorted = view.sortSongs(songs, { column: 'last_saved', direction: 'desc' });
+  assert.deepEqual(sorted.map(song => [song.id, song.status, song.stage, song.nextAction]), [
+    ['b', '', '', ''], ['a', '', '', 'Compare takes']
+  ]);
+  assert.equal(view.anyStage(sorted), false);
 });
 
 test('rows Ori would never send are dropped, not shown broken', () => {
