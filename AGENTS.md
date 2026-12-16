@@ -3,8 +3,9 @@
 Guidance for an agent session working in this repository. It is authoritative
 for what this package is, how it is validated and released, and where the
 boundary with Ori lies. Standalone builders start in a worktree of this
-repository. A paired Ori builder must read this file too; its command
-permissions come from the Ori session, not this repo's `.claude/settings.json`.
+repository. A paired Ori builder (Claude, Codex or Pi) must read this file
+too; its permissions come from the Ori session (Claude's feature profile,
+Codex's launch flags), not this repo's `.claude/settings.json`.
 
 ## What this repository is
 
@@ -106,10 +107,15 @@ Ori advertises those four features from `v0.0.140`, so `0.10.0` needs Ori
   it alone.
 - `tasks/` is ignored. Checklists (`tasks/tasks-<feature>.md`), findings and
   evidence live there and never land in a commit.
-- The Ori feature's Claude builder may edit **only this plugin's prepared
-  feature worktree** when the approved plan names `music-project-management`
-  for paired editing, the handoff permits it, and the feature-local profile
-  grants exactly that registered path on the matching `feature/<name>` branch.
+- The Ori feature's builder (Claude, Codex or Pi) may edit **only this
+  plugin's prepared feature worktree**. The approved plan must name
+  `music-project-management` for paired editing, and the handoff must name
+  exactly that registered path, on the matching `feature/<name>` branch, as
+  the builder's verified scope. The builder's access must match too. Claude:
+  the feature-local profile grants exactly that path. Codex: one `--add-dir`
+  for it, with Ori as the working root and the sandbox and approval policy
+  unchanged. Pi: nothing enforces the path, so the builder reports that scope
+  as instruction-only. A handoff that keeps the builder to one worktree wins.
   Verify the path, branch and sole writer on resume. Never add the source
   checkout, parent directory, released candidate or installed plugin. A
   standalone builder here still edits neither Ori nor the REAPER plugin.
