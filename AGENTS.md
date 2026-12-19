@@ -142,14 +142,15 @@ node --test tests/songs-view.test.js
 ```
 
 The validator is non-installing and reads no user state. It pins the package version
-(`PLUGIN_VERSION`), the 21 required host features, the Base's `experience`
+(`PLUGIN_VERSION`), the 22 required host features, the Base's `experience`
 (including the studio PNG digest and suggestion order), the `dashboard` page
 and its files, the plain song team's blueprint (its two files, its one role
 and the honesty phrases of its prompt, its file types, its placement and the
 absence of anything it would run), the Home identity
 (`music-producer-assistant`, the station name, the default name of a new Base,
 exactly two roles, the stages, the reflection bounds, the three attachments
-(the two REAPER ones, then the plain song team), the four-row `home_profile`, the `project_card` words and its
+(the two REAPER ones, then the plain song team), the four-row `home_profile`
+and its display-only `studio_questions`, the `project_card` words and its
 four fields in order (Ori's Home upgrade accepts only fields appended at the
 end), the Tags field's kinds and starter words (a later release may only append
 words to a kind or a kind after the others), and the `project_sheet` columns),
@@ -225,7 +226,10 @@ owner once the release exists, in Ori, never from here.
   require up to 24. From `0.15.0` the Base adds `home_setup_intro_v1`,
   `home_overview_v1` and `home_manager_actions_v1`, in that order after the
   first 18 features. Ori `v0.0.144` is the first stable release to advertise
-  all 21. Older hosts keep a compatible package. Only require a new feature
+  all 21. From `0.16.0`, `home_studio_questions_v1` comes last, first in
+  Ori `v0.0.145`. Music supplies eight prompts and three template answer
+  labels; Ori owns the interview and all permissions. Existing Bases need
+  a reviewed update. Older hosts keep a compatible package. Only require a new feature
   once an Ori release advertises it and name that release in the README
   compatibility note.
 - `protocol` stays `{min 1, max 1}`.

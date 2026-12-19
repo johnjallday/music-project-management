@@ -5,19 +5,19 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility for 0.15.0**
+> **Compatibility for 0.16.0**
 >
-> Music `0.15.0` requires Ori `v0.0.144` or later.
-> [Ori `v0.0.144`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.144)
-> is the first stable release to advertise all 21 required host features.
-> Ori `v0.0.143` lacks
-> `home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
-> Older hosts keep their compatible package.
+> Music `0.16.0` requires [Ori `v0.0.145`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.145)
+> or later. This is the first stable release to advertise `home_studio_questions_v1`,
+> the 22nd required host feature. Older hosts keep their compatible package.
 >
-> **Existing Bases need a reviewed update in Ori.** A Base on `0.14.0`
-> keeps its current setup until you approve the update.
+> **Existing Bases need a reviewed update in Ori.** Until you approve it,
+> a Base on `0.15.0` uses Ori's built-in questions instead of Music's wording.
 >
 > **Earlier versions**
+>
+> Version `0.15.0` added the setup introduction, Overview and session
+> suggestions. It requires Ori `v0.0.144` or later.
 >
 > Version `0.14.0` lets a song made in an app that has no
 > plugin in Ori, such as Logic Pro or Ableton Live, be put on the map of its
@@ -203,13 +203,25 @@ text. The columns on the Base's Files tab (`0.8.0`) are unchanged.
 
 ### Your studio
 
-The Base declaration carries a `home_profile` section: a title ("Your studio"),
-a one-line introduction, and labels for up to four rows whose meaning Ori owns
-(`apps`, `main_app`, `templates`, `defaults`). That is all the package says
-about it. Ori looks for installed DAWs only when you ask or when you press Set
-up on a setup card, treats what it finds as hints until you confirm them, and
-lists template names only through an installed project plugin and only after
-you agree. The package itself never detects, reads or stores anything.
+Open **Overview → Your studio** to start, resume or edit setup, even before
+hiring a Manager. Choose your main DAW first, then any others. Detection is
+optional and its results are suggestions. Tell Ori whether you use templates,
+want to try them or start from scratch. You can finish without listing any.
+A current template pick with a note about its use answers how you start a song.
+You can still edit workflow and defaults in review. Confirm your choices to
+help the Portfolio Manager suggest sessions without repeating the interview.
+A song's own choices come first.
+
+For REAPER, **Yes** can offer a separate review of the usual template folders
+or **Choose a custom folder…**. Set up REAPER Studio if needed, or skip.
+**Add and review** saves a custom folder locally. Canceling leaves it saved
+but grants no access. **Approve and inspect** covers just that folder. Remove
+it in **REAPER Studio → Catalog** to withdraw access.
+
+Music supplies `home_profile.studio_questions` alongside the four unchanged
+rows (`apps`, `main_app`, `templates`, `defaults`). Ori controls the questions'
+order, answers, access reviews and storage. The package itself never reads
+folders or creates, opens or applies templates.
 
 ### REAPER Studio
 
@@ -269,7 +281,7 @@ DAW integration.
 ## Install in Ori
 
 Use Ori's normal plugin review flow with a verified package release.
-For Music `0.15.0`, use Ori `v0.0.144` or later. The host must advertise
+For Music `0.16.0`, use Ori `v0.0.145` or later. The host must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,
@@ -278,7 +290,8 @@ For Music `0.15.0`, use Ori `v0.0.144` or later. The host must advertise
 `plugin_dashboard_list_screen_v1`, `plugin_dashboard_home_fill_v1`,
 `home_display_words_v1`, `project_card_tag_kinds_v1`,
 `template_group_requirements_v1`, `home_project_teams_v1`,
-`home_setup_intro_v1`, `home_overview_v1` and `home_manager_actions_v1`.
+`home_setup_intro_v1`, `home_overview_v1`, `home_manager_actions_v1` and
+`home_studio_questions_v1`.
 
 Installation and setup are separate reviewed actions. If you already have
 a Base, review and approve its update in Ori after installing the package.
@@ -328,9 +341,10 @@ python3 -m unittest discover -s tests -v
 node --test tests/songs-view.test.js
 ```
 
-The validator checks both manifests, the 21 required host features, the
-closed Base declaration, the studio PNG and its digest, and the ranked
-suggestions. It also checks the profile, card, sheet, three attachments,
+The validator checks both manifests, the 22 required host features, the
+closed Base declaration, the studio PNG and its digest, the ranked
+suggestions and the eight prompts and three template answers. It also
+checks the profile, card, sheet, three attachments,
 plain song blueprint, skill boundaries, byte budgets, paths and absence of
 runtime components. The Songs page keeps its exact files, unchanged bridge,
 four reads and three screens. The validator rejects inline code, network

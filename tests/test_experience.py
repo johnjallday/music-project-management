@@ -19,6 +19,9 @@ class ExperienceTests(unittest.TestCase):
         self.claude = validator.load_json(ROOT / ".claude-plugin/plugin.json")
         self.ori = validator.load_json(ROOT / ".ori-plugin/plugin.json")
         self.home = self.ori["assistant_program_homes"][0]
+        self.profile = self.home["home_profile"]
+        self.questions = self.profile["studio_questions"]
+        self.answers = self.questions["template_answers"]
         self.experience = self.home["experience"]
         self.art = self.experience["artwork"]
         self.setup = self.experience["setup_intro"]
@@ -38,15 +41,16 @@ class ExperienceTests(unittest.TestCase):
     def test_candidate_and_feature_order(self):
         validator.validate_claude_manifest(ROOT, self.claude)
         self.validate()
-        self.assertEqual(self.ori["version"], "0.15.0")
+        self.assertEqual(self.ori["version"], "0.16.0")
         features = self.ori["requires_host_features"]
-        self.assertEqual(len(features), 21)
-        self.assertEqual(features[18:], ["home_setup_intro_v1", "home_overview_v1", "home_manager_actions_v1"])
+        self.assertEqual(len(features), 22)
+        self.assertEqual(features[18:], ["home_setup_intro_v1", "home_overview_v1", "home_manager_actions_v1",
+                                         "home_studio_questions_v1"])
         for feature in features[18:]:
             self.reject(self.ori, "requires_host_features", [f for f in features if f != feature])
         self.reject(self.ori, "requires_host_features", features[:18] + features[18:][::-1], features + features[-1:])
-        self.reject(self.ori, "version", "0.14.0")
-        self.reject(self.claude, "version", "0.14.0")
+        self.reject(self.ori, "version", "0.15.0")
+        self.reject(self.claude, "version", "0.15.0")
 
     def test_schema_and_protocol_need_integer_versions(self):
         for section in (self.ori, self.home, self.experience, self.home["home_profile"],
@@ -67,7 +71,7 @@ class ExperienceTests(unittest.TestCase):
             self.validate()
 
     def test_every_object_is_closed_and_all_keys_required(self):
-        for section in (self.experience, self.art, self.setup, self.overview,
+        for section in (self.profile, self.questions, self.answers, self.experience, self.art, self.setup, self.overview,
                         self.overview["stages"][0], self.actions, self.offers[0]):
             self.reject(section, "extra", {"read": "home.projects"})
             for key in list(section):
@@ -75,6 +79,31 @@ class ExperienceTests(unittest.TestCase):
                     del section[key]
                     with self.assertRaisesRegex(validator.ValidationError, "missing keys"):
                         self.validate()
+
+    def test_interview_only_adds_words_to_the_four_profile_rows(self):
+        rows = self.profile["fields"]
+        self.assertEqual([row["kind"] for row in rows], ["apps", "main_app", "templates", "defaults"])
+        self.reject(self.profile, "fields", rows[:-1], rows[::-1], rows + [rows[0]])
+        self.reject(rows[1], "id", "other_daws")
+        self.reject(rows[1], "label", "DAWs")
+        self.reject(self.profile, "studio_questions", None, [])
+        self.reject(self.questions, "template_answers", None, [])
+        self.reject(self.questions, "action", "detect")
+        self.reject(self.answers, "default", "uses_templates")
+        self.reject(self.answers, "read", True)
+
+    def test_prompts_and_template_labels_are_distinct_bounded_plain_text(self):
+        prompts = {"main_daw", "other_daws", "templates", "template_picks", "resources", "workflow", "goal", "review"}
+        self.assertEqual(set(self.questions), prompts | {"template_answers"})
+        self.assertEqual(set(self.answers), {"uses_templates", "wants_to_try_templates", "scratch"})
+        self.reject(self.questions, "review", self.questions["goal"])
+        self.reject(self.answers, "scratch", self.answers["uses_templates"])
+        for section, fields, limit in ((self.questions, prompts, 120), (self.answers, list(self.answers), 60)):
+            for field in fields:
+                with self.subTest(field=field), patch.dict(section, {field: "é" * limit}):
+                    self.validate()
+                    self.reject(section, field, "é" * (limit + 1), "", " Ask", "a\nb", "\u202ehi", "<b>Hi</b>",
+                                "~/Music", "https://example.org", "{path}", None, {"grant": True})
 
     def test_repeated_json_keys_do_not_override_earlier_values(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -155,8 +184,12 @@ class ExperienceTests(unittest.TestCase):
             skill = Path(folder) / relative
             skill.parent.mkdir(parents=True)
             text = (ROOT / relative).read_text(encoding="utf-8")
-            for words in ("switch songs", "timed manual plan", "exact link", "goal or recap"):
-                skill.write_text(text.replace(words, ""), encoding="utf-8")
+            for words in ("switch songs", "timed manual plan", "exact link", "goal or recap",
+                          "confirmed preferences", "Never read drafts", "Never ask for paths in chat",
+                          "Add and review", "Approve and inspect", "Review sources → Approve and inspect",
+                          "Interest grants no access", "Canceling leaves it saved but grants no new access",
+                          "numbered versions beside the current one"):
+                skill.write_text(text.replace(words, "", 1), encoding="utf-8")
                 with self.subTest(words=words), self.assertRaises(validator.ValidationError):
                     validator.validate_skill(Path(folder))
 
