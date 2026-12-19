@@ -186,8 +186,10 @@ class ExperienceTests(unittest.TestCase):
             text = (ROOT / relative).read_text(encoding="utf-8")
             for words in ("switch songs", "timed manual plan", "exact link", "goal or recap",
                           "confirmed preferences", "Never read drafts", "Never ask for paths in chat",
-                          "Add and review", "Approve and inspect", "grants no access"):
-                skill.write_text(text.replace(words, ""), encoding="utf-8")
+                          "Add and review", "Approve and inspect", "Review sources → Approve and inspect",
+                          "Interest grants no access", "Canceling leaves it saved but grants no new access",
+                          "numbered versions beside the current one"):
+                skill.write_text(text.replace(words, "", 1), encoding="utf-8")
                 with self.subTest(words=words), self.assertRaises(validator.ValidationError):
                     validator.validate_skill(Path(folder))
 
