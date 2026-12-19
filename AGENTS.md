@@ -176,24 +176,36 @@ Home declaration is a minor bump.
 
 ## Release
 
-`release.yml` is dispatched by hand:
+The owner may dispatch `release.yml` or explicitly ask an agent (including
+an authorized paired builder) to dispatch it for one version after the version
+PR merges. A merge, green CI or a request to prepare a release is not approval
+to publish. Use the policy on `main`, not a proposed change on a branch.
+
+Before dispatch, verify the version PR merged into `main` and CI passed for
+its current remote tip. At that SHA, check that both manifests match the
+approved version. If the version or intended commit is unclear, ask the owner.
+Check for an existing tag, release or queued, waiting or running release for
+that version. Report any existing result or conflict instead of dispatching
+again. Recheck `main` immediately before dispatch; stop if it moved.
+
+Replace `vX.Y.Z` with the approved tag and dispatch once:
 
 ```bash
-gh workflow run release.yml -f version=v<X.Y.Z>
+gh workflow run release.yml --repo johnjallday/music-project-management --ref main -f version=vX.Y.Z
 ```
 
-It must run from `main`, requires the tag to equal the manifest version, runs
-the validator, creates the annotated tag, and publishes a deterministic
-`git archive` tarball plus checksum through the `release` environment. A
-release is immutable: the workflow refuses an existing tag at a different
-commit and refuses to replace an existing release.
+The workflow runs the validator, creates the annotated tag and publishes the
+deterministic archive and checksum. Agents must not create, push, move or
+delete tags manually, mutate releases directly, or approve or bypass the
+`release` environment on the owner's behalf. Share the run URL if approval
+is pending. Report success only when the workflow succeeded, the run and
+published tag both point to the verified SHA, and the downloaded archive
+matches the published checksum. On failure, report the run and any partial
+publication; do not retry automatically.
 
-A builder session never dispatches the release, never pushes a tag and never
-runs `gh release`. It lands the version bump on `main` through a pull request;
-the owner releases afterwards. Ori's reviewed floor for this package
-(`MinimumVersion` and `FallbackCommit` in Ori's
-`internal/reviewedintegration/entries.go`) is bumped by the Ori integration
-owner once the release exists, in Ori, never from here.
+Updating Ori's reviewed floor (`MinimumVersion` and `FallbackCommit` in
+`internal/reviewedintegration/entries.go`) is a separate, owner-approved
+change in Ori after publication, never part of a plugin release.
 
 ## Contract with Ori
 
