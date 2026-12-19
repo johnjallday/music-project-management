@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.16.0 — Tell Music how you start a song
+
+**Requires Ori `v0.0.145` or later** for `home_studio_questions_v1`.
+Older hosts keep their compatible package. Existing Bases adopt Music's
+questions through a reviewed Base update.
+
+- In **Overview → Your studio**, choose your main DAW, then any others.
+  Tell Ori if you use project templates, want to try them or start from
+  scratch. You can skip listing names. A current template and its use
+  can take the place of the starting workflow question.
+- The Portfolio Manager points to native setup and uses confirmed preferences
+  for suggestions and session plans. Song-specific choices take priority.
+- Music supplies wording only. REAPER template folders still require separate
+  review. No new actions, reads, grants, roles or profile rows.
+
 ## 0.15.0 — Choose active songs and plan a studio session
 
 **Requires Ori `v0.0.144` or later.** This is the first stable Ori release
