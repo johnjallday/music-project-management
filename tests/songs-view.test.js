@@ -59,7 +59,10 @@ test('a track count is a whole number, and zero is a value', () => {
 });
 
 test('a stage has words; "unknown" and an ordinary status have none', () => {
-  assert.equal(view.stageLabel('mixing', 'active'), 'Mixing');
+  // Active is the owner's choice on Ori's Overview, worded the same (0.17.0).
+  assert.equal(view.stageLabel('mixing', 'active'), 'Mixing · Active');
+  assert.equal(view.stageLabel('', 'active'), 'Active');
+  assert.equal(view.stageLabel('mixing', 'planning'), 'Mixing');
   assert.equal(view.stageLabel('mixing', 'on_hold'), 'Mixing · On hold');
   assert.equal(view.stageLabel('unknown', 'archived'), 'Archived');
   assert.equal(view.stageLabel('unknown', 'unknown'), '');
@@ -76,7 +79,8 @@ test('Overview and Songs use the same six production stages', () => {
 });
 
 test('a Stage column is worth showing only once a song has a stage or a worded status', () => {
-  assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: '', status: 'active' }]), false);
+  assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: '', status: 'planning' }]), false);
+  assert.equal(view.anyStage([{ stage: '', status: 'active' }]), true);
   assert.equal(view.anyStage([]), false);
   assert.equal(view.anyStage(undefined), false);
   assert.equal(view.anyStage([{ stage: 'unknown', status: 'unknown' }, { stage: 'mixing', status: '' }]), true);
@@ -178,54 +182,56 @@ test('the empty columns show while songs wait or are being filled in', () => {
   assert.equal(view.fillRunning(null), false);
 });
 
-test('the line says how many songs wait, are being filled in, or what is needed', () => {
+test('the line says how many songs wait, are being read, or what is needed', () => {
   const line = answer => view.fillLine(view.fillStanding(answer));
-  assert.equal(line({ state: 'offer', rows: 7 }), 'Tempo, length and tracks are not filled in for 7 songs yet.');
-  assert.equal(line({ state: 'waiting', rows: 1 }), 'Tempo, length and tracks are not filled in for 1 song yet.');
-  assert.equal(line({ state: 'waiting', rows: 1200 }), 'Tempo, length and tracks are not filled in for 1200 songs yet.');
-  assert.equal(line({ state: 'running', rows: 7 }), 'Tempo, length and tracks are being filled in for 7 songs…');
-  assert.equal(line({ state: 'running' }), 'Tempo, length and tracks are being filled in…');
+  assert.equal(line({ state: 'offer', rows: 7 }), 'Tempo, length and tracks are not read for 7 songs yet.');
+  assert.equal(line({ state: 'waiting', rows: 1 }), 'Tempo, length and tracks are not read for 1 song yet.');
+  assert.equal(line({ state: 'waiting', rows: 1200 }), 'Tempo, length and tracks are not read for 1200 songs yet.');
+  // The words of Ori's Overview while a reading runs.
+  assert.equal(line({ state: 'running', rows: 7 }), 'Reading details for 7 songs…');
+  assert.equal(line({ state: 'running' }), 'Reading details…');
   assert.equal(
     line({ state: 'needs_owner', rows: 3, reason: 'no_model' }),
-    "Tempo, length and tracks can't be filled in for 3 songs until your assistant has a model."
+    "Song details can't be read for 3 songs until your assistant has a model."
   );
   assert.equal(
     line({ state: 'needs_owner', rows: 3, reason: 'no_assistant' }),
-    "Tempo, length and tracks can't be filled in for 3 songs until an assistant is added to do it."
+    "Song details can't be read for 3 songs until an assistant is added to do it."
   );
   assert.equal(
     line({ state: 'needs_owner', rows: 3, reason: 'assistant_missing' }),
-    "Tempo, length and tracks can't be filled in for 3 songs until the assistant is added again."
+    "Song details can't be read for 3 songs until the assistant is added again."
   );
   assert.equal(
     line({ state: 'needs_owner', rows: 2, reason: 'plugin_update' }),
-    "Tempo, length and tracks can't be filled in for 2 songs until a plugin is updated."
+    "Song details can't be read for 2 songs until a plugin is updated."
   );
   assert.equal(
     line({ state: 'needs_owner', reason: 'package_update' }),
-    "Tempo, length and tracks can't be filled in until an update is reviewed."
+    "Song details can't be read until an update is reviewed."
   );
-  assert.equal(line({ state: 'needs_owner', rows: 2 }), "Tempo, length and tracks can't be filled in for 2 songs yet.");
+  assert.equal(line({ state: 'needs_owner', rows: 2 }), "Song details can't be read for 2 songs yet.");
   // Quiet, or nothing to read: no line, and the page is as it was in 0.10.0.
   assert.equal(line({ state: 'none' }), '');
   assert.equal(view.fillLine(null), '');
 });
 
-test('afterwards the line gives the counts, never calling an empty song filled in', () => {
+test('afterwards the line gives the counts, never counting an empty song as read for its details', () => {
   const after = last => view.fillLine(view.fillStanding({ state: 'none', last }));
-  assert.equal(after({ rows: 7, filled: 7, empty: 0, unread: 0 }), '7 songs filled in.');
-  assert.equal(after({ rows: 1, filled: 1, empty: 0, unread: 0 }), '1 song filled in.');
+  // The words of Ori's Overview once a reading is done.
+  assert.equal(after({ rows: 7, filled: 7, empty: 0, unread: 0 }), 'Details read for 7 songs.');
+  assert.equal(after({ rows: 1, filled: 1, empty: 0, unread: 0 }), 'Details read for 1 song.');
   assert.equal(
     after({ rows: 8, filled: 6, empty: 1, unread: 1 }),
-    '6 of 8 songs filled in · 1 had nothing to fill in · 1 could not be read.'
+    'Details read for 6 of 8 songs · 1 had no details · 1 could not be read.'
   );
-  assert.equal(after({ rows: 2, filled: 0, empty: 2, unread: 0 }), 'Nothing to fill in was found in 2 songs.');
-  assert.equal(after({ rows: 3, filled: 0, empty: 2, unread: 1 }), 'Nothing to fill in was found in 2 of 3 songs · 1 could not be read.');
-  assert.equal(after({ rows: 4, filled: 0, empty: 0, unread: 4 }), '0 of 4 songs filled in · 4 could not be read.');
-  // What still waits follows what the last fill came to.
+  assert.equal(after({ rows: 2, filled: 0, empty: 2, unread: 0 }), 'No details were found in 2 songs.');
+  assert.equal(after({ rows: 3, filled: 0, empty: 2, unread: 1 }), 'No details were found in 2 of 3 songs · 1 could not be read.');
+  assert.equal(after({ rows: 4, filled: 0, empty: 0, unread: 4 }), 'Details read for 0 of 4 songs · 4 could not be read.');
+  // What still waits follows what the last reading came to.
   assert.equal(
     view.fillLine(view.fillStanding({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } })),
-    '6 of 7 songs filled in · 1 could not be read. Tempo, length and tracks are not filled in for 1 song yet.'
+    'Details read for 6 of 7 songs · 1 could not be read. Tempo, length and tracks are not read for 1 song yet.'
   );
   assert.equal(view.fillResult(null), '');
 });
@@ -381,19 +387,35 @@ test('pressing a heading turns that column round, or starts a new one', () => {
   assert.deepEqual(view.nextSort(start, 'made_up'), start);
 });
 
-test('the count line uses the words of Ori\'s own song list', () => {
+test('the count line names the Map as Ori\'s tab does', () => {
   const songs = view.mergeSongs(projects, sheetRows);
-  assert.equal(view.mapLine(songs), '2 of 4 on the map.');
-  assert.equal(view.mapLine(songs.filter(song => song.onMap)), 'All 2 on the map.');
-  assert.equal(view.mapLine(songs.filter(song => !song.onMap)), '0 of 2 on the map.');
+  assert.equal(view.mapLine(songs), '2 of 4 on the Map.');
+  assert.equal(view.mapLine(songs.filter(song => song.onMap)), 'All 2 on the Map.');
+  assert.equal(view.mapLine(songs.filter(song => !song.onMap)), '0 of 2 on the Map.');
   assert.equal(view.mapLine([]), '');
+});
+
+test('Active shows the songs the owner is working on, whether or not they are on the Map', () => {
+  const songs = view.mergeSongs(
+    [
+      { id: 'a', name: 'A', status: 'active', connection: 'connected' },
+      { id: 'b', name: 'B', status: 'active', connection: 'catalog_only' },
+      { id: 'c', name: 'C', status: 'on_hold', connection: 'connected' },
+      { id: 'd', name: 'D', status: 'unknown', connection: 'catalog_only' }
+    ],
+    []
+  );
+  assert.deepEqual(view.filterSongs(songs, { place: 'active' }).map(song => song.id), ['a', 'b']);
+  assert.deepEqual(view.filterSongs(songs, { place: 'map' }).map(song => song.id), ['a', 'c']);
+  assert.deepEqual(view.filterSongs(songs, { place: 'all' }).map(song => song.id), ['a', 'b', 'c', 'd']);
 });
 
 test('the foot says what a press on a name and Manage songs do, or that the list is for looking', () => {
   assert.match(view.footLine(true), /^Press a song's name to open it in Ori's song list/);
-  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or put many on the map at once\.$/);
-  assert.match(view.footLine(true), /where you put it on the map, open its project or organise it\./);
-  assert.match(view.footLine(false), /To put a song on the map, open or organise it,/);
+  assert.match(view.footLine(true), /Manage songs opens that list to tag, group or put many on the Map at once\./);
+  assert.match(view.footLine(true), /Choose the songs you're working on from Overview\.$/);
+  assert.match(view.footLine(true), /where you put it on the Map, open its project or organise it\./);
+  assert.match(view.footLine(false), /To put a song on the Map, open or organise it,/);
   // The owner's word for giving a song its workspace (2026-12-08).
   assert.doesNotMatch(view.footLine(true) + view.footLine(false), /set (it )?up/);
   assert.match(view.footLine(false), /^This list is for looking\./);
@@ -456,10 +478,10 @@ test('Manage songs that Ori did not open is explained in its own words', () => {
   );
 });
 
-test('Learn them shows while songs wait; See what to do while something is needed; nothing else', () => {
+test('Read song details shows while songs wait; See what to do while something is needed; nothing else', () => {
   const ask = answer => view.fillAsk(view.fillStanding(answer));
-  assert.equal(ask({ state: 'offer', rows: 7 }), 'Learn them');
-  assert.equal(ask({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } }), 'Learn them');
+  assert.equal(ask({ state: 'offer', rows: 7 }), 'Read song details');
+  assert.equal(ask({ state: 'waiting', rows: 1, last: { rows: 7, filled: 6, empty: 0, unread: 1 } }), 'Read song details');
   assert.equal(ask({ state: 'needs_owner', rows: 3, reason: 'no_model' }), 'See what to do');
   assert.equal(ask({ state: 'needs_owner', reason: 'package_update' }), 'See what to do');
   for (const answer of [{ state: 'running', rows: 7 }, { state: 'none', last: { rows: 7, filled: 7, empty: 0, unread: 0 } }, { state: 'none' }, { state: 'waiting' }, null]) {
@@ -469,21 +491,21 @@ test('Learn them shows while songs wait; See what to do while something is neede
 
 test("Ori's question that was not shown is explained from Ori's code, never its message", () => {
   for (const code of ['tab_not_open', 'nothing_to_fill']) assert.equal(view.openRefusalLine(code, 'fill'), '', code);
-  assert.equal(view.openRefusalLine('press_required', 'fill'), "Press Learn them to see Ori's question.");
+  assert.equal(view.openRefusalLine('press_required', 'fill'), "Press Read song details to see Ori's question.");
   assert.equal(
     view.openRefusalLine('screen_busy', 'fill'),
-    'Ori is already showing something. Close it, then press Learn them again.'
+    'Ori is already showing something. Close it, then press Read song details again.'
   );
   assert.match(view.openRefusalLine('not_a_home', 'fill'), /Music Production Base\.$/);
   for (const code of ['screen_not_declared', 'operation_unknown']) {
     assert.equal(
       view.openRefusalLine(code, 'fill'),
-      'This Ori cannot ask from this page. Use Team and settings to fill in the songs.'
+      'This Ori cannot ask from this page. Use Team and settings to read song details.'
     );
   }
   assert.equal(
     view.openRefusalLine('service_timeout', 'fill'),
-    "Ori's question could not be shown (service_timeout). Use Team and settings to fill in the songs."
+    "Ori's question could not be shown (service_timeout). Use Team and settings to read song details."
   );
   // The page never words Ori's question itself.
   for (const code of ['press_required', 'screen_busy', 'operation_unknown', '']) {

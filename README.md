@@ -5,18 +5,25 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility for 0.16.1**
+> **Compatibility for 0.17.0**
 >
-> Music `0.16.1` requires [Ori `v0.0.145`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.145)
-> or later. This is the first stable release to advertise `home_studio_questions_v1`,
-> the 22nd required host feature. Older hosts keep their compatible package.
-> The album and note in `icon.png` identify the plugin in Ori versions that
-> show package icons. Other versions ignore the file.
->
-> **Existing Bases need a reviewed update in Ori.** Until you approve it,
-> a Base on `0.15.0` uses Ori's built-in questions instead of Music's wording.
+> Music `0.17.0` requires [Ori `v0.0.145`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.145)
+> or later, the same 22 host features as `0.16.1`. It changes only the
+> **Songs** page's words so they match an Ori whose Overview asks which songs
+> you're working on: **Read song details** (was "Learn them"), "Details read
+> for 7 songs" (was "filled in"), the Map named as Ori's tab names it, and an
+> **Active** status and filter beside **On hold**. The page still only reads;
+> **Manage songs** and every Ori review are unchanged. The Base declaration,
+> its schema and the plain song team are unchanged, so an existing Base needs
+> no reviewed update for it.
 >
 > **Earlier versions**
+>
+> Version `0.16.1` added the album and note in `icon.png`, which identify the
+> plugin in Ori versions that show package icons. Version `0.16.0` added
+> Music's studio questions and requires Ori `v0.0.145`, the first stable
+> release to advertise `home_studio_questions_v1`, the 22nd required host
+> feature; existing Bases adopt them through a reviewed update.
 >
 > Version `0.15.0` added the setup introduction, Overview and session
 > suggestions. It requires Ori `v0.0.144` or later.
@@ -283,7 +290,7 @@ DAW integration.
 ## Install in Ori
 
 Use Ori's normal plugin review flow with a verified package release.
-For Music `0.16.1`, use Ori `v0.0.145` or later. The host must advertise
+For Music `0.17.0`, use Ori `v0.0.145` or later. The host must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,

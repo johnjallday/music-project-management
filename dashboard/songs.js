@@ -13,8 +13,9 @@
  * how many songs and a fixed code, never a name). While songs wait it draws
  * Tempo, Length and Tracks empty with one line above the list; while a fill
  * runs it says so, reads again every few seconds, and reads the list again
- * when the fill has ended, so the values appear with no reload. Learn them
- * asks Ori to show Ori's own question about it (the `home.fill` screen).
+ * when the fill has ended, so the values appear with no reload. Read song
+ * details asks Ori to show Ori's own question about it (the `home.fill`
+ * screen); from 0.17.0 the page says "read" where Ori's Overview does.
  * It changes nothing itself. A press on a song's name asks Ori to show Ori's
  * own song list at that song (the `home.project` screen); setting a song up,
  * opening its project, moving and tagging it all happen there, with Ori's own
@@ -237,7 +238,7 @@
     ui.fillAsk.hidden = !ask;
   }
 
-  // Learn them asks Ori to show Ori's own question about filling in the
+  // Read song details asks Ori to show Ori's own question about reading the
   // songs, under the rules of every screen of Ori's: this tab on screen and a
   // press. Ori draws every word of it and owns every button that grants; the
   // page is told only that it was shown. When the person closes it, Ori's
@@ -437,13 +438,13 @@
     return cell;
   }
 
-  // While a fill runs, a number not known yet is drawn as being filled in. A
-  // song nothing reads goes back to a dash when the fill has ended.
+  // While a reading runs, a number not known yet is drawn as being read. A
+  // song nothing reads goes back to a dash when the reading has ended.
   function filling(cell) {
     const bar = element('span', 'filling');
     bar.setAttribute('aria-hidden', 'true');
     cell.appendChild(bar);
-    cell.appendChild(element('span', 'visually-hidden', 'Being filled in'));
+    cell.appendChild(element('span', 'visually-hidden', 'Being read'));
     return cell;
   }
 

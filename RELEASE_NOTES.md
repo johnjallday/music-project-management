@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.17.0 — Songs speaks the Overview's words
+
+**Requires Ori `v0.0.145` or later**, the same 22 host features as `0.16.1`.
+Nothing to review on an existing Base: the Base declaration is unchanged.
+
+- **Read song details** beside the line above the list asks Ori to show its
+  own question, as on the Overview. The line says "Reading details for 7
+  songs…" while it runs and "Details read for 7 songs" afterwards.
+- A song you're working on shows **Active** beside its stage, as **On hold**
+  already did, and the new **Active** filter lists those songs whether or not
+  they are on the Map.
+- The Map is named as Ori's tab names it: "2 of 8 on the Map.", **On the Map**.
+- The foot line points to Overview for choosing the songs you're working on.
+  **Manage songs**, every Ori review and the page's reads are unchanged; the
+  page still changes nothing.
+
 ## 0.16.1 — An album icon for Music
 
 Look for the orange album and note when reviewing or managing the plugin in

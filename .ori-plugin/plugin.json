@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "music-project-management",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "protocol": {
     "min": 1,
     "max": 1

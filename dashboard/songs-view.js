@@ -21,7 +21,9 @@
   // not a claim about the song, so it has no words and sorts last.
   const STAGES = ['idea', 'writing', 'recording', 'editing', 'mixing', 'mastering'];
   // A status is only worth a word when it changes how the row should be read.
-  const STATUS_WORDS = { on_hold: 'On hold', complete: 'Complete', archived: 'Archived' };
+  // Active is the owner's own choice of what they work on, in the words of
+  // Ori's Overview (from 0.17.0).
+  const STATUS_WORDS = { active: 'Active', on_hold: 'On hold', complete: 'Complete', archived: 'Archived' };
 
   const NUMBER_COLUMNS = ['tempo_bpm', 'length_seconds', 'track_count'];
   // Tags are a set, not an order, so the Tags column does not sort.
@@ -92,8 +94,9 @@
     return word.charAt(0).toUpperCase() + word.slice(1);
   }
 
-  // stageLabel is the stage in plain words, with the status only when the song
-  // is on hold, complete or archived: "Mixing", "Mixing · On hold", "On hold".
+  // stageLabel is the stage in plain words, with the status when the song is
+  // active, on hold, complete or archived: "Mixing", "Mixing · Active",
+  // "On hold".
   function stageLabel(stage, status) {
     const parts = [];
     if (STAGES.indexOf(stage) !== -1) parts.push(sentence(stage));
@@ -212,8 +215,9 @@
   }
 
   // filterSongs keeps the songs whose name, group or one of whose tags contains
-  // the search words and that are in the chosen place: "all", "map" (has a
-  // workspace on the map) or "library" (listed only).
+  // the search words and that are in the chosen place: "all", "active" (the
+  // songs the owner is working on), "map" (has a workspace on the Map) or
+  // "library" (listed only).
   function filterSongs(songs, options) {
     const query = String((options && options.query) || '')
       .trim()
@@ -223,6 +227,7 @@
       return text.toLowerCase().indexOf(query) !== -1;
     };
     return songs.filter(function (song) {
+      if (place === 'active' && song.status !== 'active') return false;
       if (place === 'map' && !song.onMap) return false;
       if (place === 'library' && song.onMap) return false;
       return !query || holds(song.name) || holds(song.group) || song.tags.some(holds);
@@ -294,8 +299,8 @@
     return { column: column, direction: column === 'last_saved' ? 'desc' : 'asc' };
   }
 
-  // mapLine counts the songs that have a workspace on the map, in the words of
-  // Ori's own song list: "1 of 8 on the map.", "All 8 on the map.".
+  // mapLine counts the songs that have a workspace on the Map, named as Ori's
+  // tab is: "1 of 8 on the Map.", "All 8 on the Map.".
   function mapLine(songs) {
     const total = songs.length;
     if (!total) return '';
@@ -303,8 +308,8 @@
       return song.onMap;
     }).length;
     return onMap === total
-      ? 'All ' + total + ' on the map.'
-      : onMap + ' of ' + total + ' on the map.';
+      ? 'All ' + total + ' on the Map.'
+      : onMap + ' of ' + total + ' on the Map.';
   }
 
   // shownLine says how many songs the search and the place choice leave, when
@@ -314,11 +319,12 @@
     return shown + ' of ' + plural(total, 'song') + ' shown.';
   }
 
-  // How the filling in stands, from Ori's `home.fill.status` read (Ori's
+  // How reading song details stands, from Ori's `home.fill.status` read (Ori's
   // docs/plugin-dashboards.md, "Filling in a Base's projects"): a state, how
-  // many songs, a fixed code, and what the last fill came to. Never a name.
+  // many songs, a fixed code, and what the last reading came to. Never a name.
+  // The words are those of Ori's Overview: "Read song details", "Details read
+  // for 7 songs" (from 0.17.0).
   const FILL_STATES = ['none', 'offer', 'waiting', 'running', 'needs_owner'];
-  const WHAT = 'Tempo, length and tracks';
 
   function count(value) {
     return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
@@ -380,30 +386,29 @@
     return standing.state === 'needs_owner' && standing.rows > 0;
   }
 
-  // fillResult is what the last fill came to, in the words of Ori's own song
-  // list: "7 songs filled in", "6 of 8 songs filled in · 1 had nothing to fill
-  // in · 1 could not be read". A song read with nothing in it is never called
-  // filled in.
+  // fillResult is what the last reading came to: "Details read for 7 songs",
+  // "Details read for 6 of 8 songs · 1 had no details · 1 could not be read".
+  // A song read with nothing in it is never counted as read for its details.
   function fillResult(last) {
     if (!last || !last.rows) return '';
     const parts = [];
     if (last.empty && !last.filled) {
       parts.push(
-        'Nothing to fill in was found in ' +
+        'No details were found in ' +
           (last.empty === last.rows ? plural(last.rows, 'song') : last.empty + ' of ' + plural(last.rows, 'song'))
       );
     } else {
       parts.push(
-        (last.filled === last.rows ? plural(last.rows, 'song') : last.filled + ' of ' + plural(last.rows, 'song')) +
-          ' filled in'
+        'Details read for ' +
+          (last.filled === last.rows ? plural(last.rows, 'song') : last.filled + ' of ' + plural(last.rows, 'song'))
       );
-      if (last.empty) parts.push(last.empty + ' had nothing to fill in');
+      if (last.empty) parts.push(last.empty + ' had no details');
     }
     if (last.unread) parts.push(last.unread + ' could not be read');
     return parts.join(' · ');
   }
 
-  // Why the songs cannot be filled in until the owner does something, from
+  // Why song details cannot be read until the owner does something, from
   // Ori's fixed code. Ori's own screen says exactly what and offers it.
   const NEEDS_OWNER = {
     no_model: 'until your assistant has a model',
@@ -419,7 +424,7 @@
   // is offered while a fill runs or when nothing waits.
   function fillAsk(standing) {
     if (!standing) return '';
-    if (standing.state === 'offer' || standing.state === 'waiting') return standing.rows ? 'Learn them' : '';
+    if (standing.state === 'offer' || standing.state === 'waiting') return standing.rows ? 'Read song details' : '';
     if (standing.state === 'needs_owner') return 'See what to do';
     return '';
   }
@@ -435,15 +440,19 @@
     const after = done ? done + '. ' : '';
     switch (standing.state) {
       case 'running':
-        return WHAT + ' are being filled in' + (standing.rows ? ' for ' + songs(standing.rows) : '') + '…';
+        return 'Reading details' + (standing.rows ? ' for ' + songs(standing.rows) : '') + '…';
       case 'offer':
       case 'waiting':
-        return standing.rows ? after + WHAT + ' are not filled in for ' + songs(standing.rows) + ' yet.' : done ? done + '.' : '';
+        return standing.rows
+          ? after + 'Tempo, length and tracks are not read for ' + songs(standing.rows) + ' yet.'
+          : done
+            ? done + '.'
+            : '';
       case 'needs_owner': {
         const why = Object.prototype.hasOwnProperty.call(NEEDS_OWNER, standing.reason)
           ? ' ' + NEEDS_OWNER[standing.reason]
           : ' yet';
-        return after + WHAT + " can't be filled in" + (standing.rows ? ' for ' + songs(standing.rows) : '') + why + '.';
+        return after + "Song details can't be read" + (standing.rows ? ' for ' + songs(standing.rows) : '') + why + '.';
       }
       default:
         return done ? done + '.' : '';
@@ -456,8 +465,8 @@
   // the other way to the same list is on Team and settings.
   function footLine(canOpen) {
     return canOpen
-      ? "Press a song's name to open it in Ori's song list, where you put it on the map, open its project or organise it. Manage songs opens that list to tag, group or put many on the map at once."
-      : 'This list is for looking. To put a song on the map, open or organise it, use Browse songs on Team and settings.';
+      ? "Press a song's name to open it in Ori's song list, where you put it on the Map, open its project or organise it. Manage songs opens that list to tag, group or put many on the Map at once. Choose the songs you're working on from Overview."
+      : 'This list is for looking. To put a song on the Map, open or organise it, use Browse songs on Team and settings.';
   }
 
   // fillRefusalLine says why Ori did not show its question about filling in,
@@ -469,23 +478,23 @@
       case 'nothing_to_fill':
         return '';
       case 'press_required':
-        return "Press Learn them to see Ori's question.";
+        return "Press Read song details to see Ori's question.";
       case 'screen_busy':
-        return 'Ori is already showing something. Close it, then press Learn them again.';
+        return 'Ori is already showing something. Close it, then press Read song details again.';
       case 'not_a_home':
-        return 'Songs are filled in when this page is on a Music Production Base.';
+        return 'Song details are read when this page is on a Music Production Base.';
       case 'screen_not_declared':
       case 'operation_unknown':
-        return 'This Ori cannot ask from this page. Use Team and settings to fill in the songs.';
+        return 'This Ori cannot ask from this page. Use Team and settings to read song details.';
       default:
-        return "Ori's question could not be shown" + (code ? ' (' + code + ').' : '.') + ' Use Team and settings to fill in the songs.';
+        return "Ori's question could not be shown" + (code ? ' (' + code + ').' : '.') + ' Use Team and settings to read song details.';
     }
   }
 
   // openRefusalLine says why Ori did not show its own screen, from Ori's fixed
   // code. `what` is 'song' (one song's screen, the default), 'list' (Ori's
-  // own song list, from Manage songs) or 'fill' (Ori's question about filling
-  // in, from Learn them). '' means say nothing: the page was not the one on
+  // own song list, from Manage songs) or 'fill' (Ori's question about reading
+  // song details, from Read song details). '' means say nothing: the page was not the one on
   // screen, so nobody is looking at it.
   function openRefusalLine(code, what) {
     if (what === 'fill') return fillRefusalLine(code);
