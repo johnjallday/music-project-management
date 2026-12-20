@@ -506,7 +506,7 @@
     });
     const place = element('td', 'col-place');
     place.appendChild(
-      song.onMap ? element('span', 'badge', 'On the map') : element('span', 'quiet', 'Library only')
+      song.onMap ? element('span', 'badge', 'On the Map') : element('span', 'quiet', 'Library only')
     );
     row.appendChild(place);
     return row;
