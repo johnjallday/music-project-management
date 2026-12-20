@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.16.1 — An album icon for Music
+
+Look for the orange album and note when reviewing or managing the plugin in
+Ori versions that show package icons. The studio illustration, skill, Base,
+permissions and minimum Ori version (`v0.0.145`) are unchanged.
+
 ## 0.16.0 — Tell Music how you start a song
 
 **Requires Ori `v0.0.145` or later** for `home_studio_questions_v1`.

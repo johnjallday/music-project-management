@@ -56,6 +56,7 @@ jobs:
           git archive --format=tar.gz \
             --prefix="music-project-management-${VERSION#v}/" \
             --output="dist/$package" "$GITHUB_SHA"
+          tar -xOzf "dist/$package" "music-project-management-${VERSION#v}/icon.png" | cmp - icon.png
           (cd dist && sha256sum "$package" > "$package.sha256")
       - name: Create immutable tag
         env:
