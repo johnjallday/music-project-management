@@ -5,11 +5,13 @@ Manager. It helps organize projects, choose useful studio sessions, coordinate
 project teams, and plan a body of work while keeping advice separate from
 execution.
 
-> **Compatibility for 0.16.0**
+> **Compatibility for 0.16.1**
 >
-> Music `0.16.0` requires [Ori `v0.0.145`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.145)
+> Music `0.16.1` requires [Ori `v0.0.145`](https://github.com/johnjallday/ori-agent/releases/tag/v0.0.145)
 > or later. This is the first stable release to advertise `home_studio_questions_v1`,
 > the 22nd required host feature. Older hosts keep their compatible package.
+> The album and note in `icon.png` identify the plugin in Ori versions that
+> show package icons. Other versions ignore the file.
 >
 > **Existing Bases need a reviewed update in Ori.** Until you approve it,
 > a Base on `0.15.0` uses Ori's built-in questions instead of Music's wording.
@@ -281,7 +283,7 @@ DAW integration.
 ## Install in Ori
 
 Use Ori's normal plugin review flow with a verified package release.
-For Music `0.16.0`, use Ori `v0.0.145` or later. The host must advertise
+For Music `0.16.1`, use Ori `v0.0.145` or later. The host must advertise
 `independent_program_homes_v1`, `home_profile_v1`, `resource_workspaces_v1`,
 `project_card_words_v1`, `home_creation_name_v1`, `home_sheet_v1`,
 `plugin_dashboard_tree_v1`, `project_card_tags_field_v1`,

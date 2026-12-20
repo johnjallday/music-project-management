@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.16.0"
+PLUGIN_VERSION = "0.16.1"
+ICON_SHA256 = "891e495e3665af6702807bc0c0f38a0ae59daa88f1cddc65c362714041d84fe5"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
 MAX_SKILL_BYTES = 8200
@@ -541,6 +542,18 @@ def profile_text(value: Any, limit: int, label: str) -> None:
     require(not any(ord(char) < 32 or ord(char) == 127 for char in value), f"{label} must be one line of plain text")
 
 
+def validate_icon(root: Path) -> None:
+    """Pin the static, transparent album export separately from the studio."""
+    path = root / "icon.png"
+    require(not path.is_symlink() and path.is_file(), "icon.png must be a regular file")
+    with path.open("rb") as image:
+        data = image.read(128 * 1024 + 1)
+    require(len(data) <= 128 * 1024, "icon.png exceeds 128 KiB")
+    require(data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 256, 256) + b"\x08\x06"),
+            "icon.png must be a 256 by 256 RGBA PNG")
+    require(hashlib.sha256(data).hexdigest() == ICON_SHA256, "icon.png differs from the reviewed album icon")
+
+
 def validate_studio_png(root: Path) -> None:
     """Check the file independently of the manifest at the one approved path."""
     path = root / STUDIO_PATH
@@ -941,6 +954,7 @@ def main() -> int:
         ori = load_json(ori_path)
         validate_claude_manifest(root, claude)
         validate_ori_manifest(ori, claude)
+        validate_icon(root)
         validate_studio_png(root)
         validate_plain_song(root)
         validate_dashboard_page(root)
@@ -952,6 +966,7 @@ def main() -> int:
     print(f"validated {PLUGIN_ID} {PLUGIN_VERSION}")
     print(f"claude_manifest_sha256={sha256(claude_path)}")
     print(f"ori_manifest_sha256={sha256(ori_path)}")
+    print(f"icon_png_sha256={sha256(root / 'icon.png')}")
     print(f"studio_png_sha256={sha256(root / STUDIO_PATH)}")
     print(f"skill_sha256={sha256(root / 'skills' / SKILL_ID / 'SKILL.md')}")
     return 0

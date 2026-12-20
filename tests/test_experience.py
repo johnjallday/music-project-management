@@ -41,7 +41,7 @@ class ExperienceTests(unittest.TestCase):
     def test_candidate_and_feature_order(self):
         validator.validate_claude_manifest(ROOT, self.claude)
         self.validate()
-        self.assertEqual(self.ori["version"], "0.16.0")
+        self.assertEqual(self.ori["version"], "0.16.1")
         features = self.ori["requires_host_features"]
         self.assertEqual(len(features), 22)
         self.assertEqual(features[18:], ["home_setup_intro_v1", "home_overview_v1", "home_manager_actions_v1",
@@ -51,6 +51,24 @@ class ExperienceTests(unittest.TestCase):
         self.reject(self.ori, "requires_host_features", features[:18] + features[18:][::-1], features + features[-1:])
         self.reject(self.ori, "version", "0.15.0")
         self.reject(self.claude, "version", "0.15.0")
+
+    def test_album_icon_requires_the_reviewed_local_export(self):
+        validator.validate_icon(ROOT)
+        original = ROOT / "icon.png"
+        data = original.read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            icon = root / "icon.png"
+            with self.assertRaises(validator.ValidationError):
+                validator.validate_icon(root)
+            for bad in (data[:16] + struct.pack(">I", 257) + data[20:], data[:-1], bytes(128 * 1024 + 1)):
+                icon.write_bytes(bad)
+                with self.assertRaises(validator.ValidationError):
+                    validator.validate_icon(root)
+            icon.unlink()
+            icon.symlink_to(original)
+            with self.assertRaises(validator.ValidationError):
+                validator.validate_icon(root)
 
     def test_schema_and_protocol_need_integer_versions(self):
         for section in (self.ori, self.home, self.experience, self.home["home_profile"],
