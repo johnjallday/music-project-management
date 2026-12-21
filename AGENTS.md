@@ -60,8 +60,9 @@ with Ori's buttons and reviews. Ori tells the page only that the song was
 found, and tells it to read again when the person closes that screen. In a
 Base with no song list yet the names are plain text.
 
-From `0.11.0`, while songs wait to be filled in, **Learn them** beside the
-fill line asks Ori to show Ori's own question about reading the project files
+From `0.11.0`, while songs wait to be filled in, a button beside the fill line
+(**Read song details** from `0.17.0`, in the words of Ori's Overview; **Learn
+them** before) asks Ori to show Ori's own question about reading the project files
 (the `home.fill` screen, `home.fill.show`). The page holds none of that
 question's words and never answers it: Ori draws it and owns Allow and Not
 now, tells the page only that it was shown, and the page learns the result

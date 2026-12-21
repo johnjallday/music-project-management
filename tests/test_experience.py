@@ -41,7 +41,7 @@ class ExperienceTests(unittest.TestCase):
     def test_candidate_and_feature_order(self):
         validator.validate_claude_manifest(ROOT, self.claude)
         self.validate()
-        self.assertEqual(self.ori["version"], "0.16.1")
+        self.assertEqual(self.ori["version"], "0.17.0")
         features = self.ori["requires_host_features"]
         self.assertEqual(len(features), 22)
         self.assertEqual(features[18:], ["home_setup_intro_v1", "home_overview_v1", "home_manager_actions_v1",

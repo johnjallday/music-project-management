@@ -27,7 +27,10 @@
               <label
                 ><input type="radio" name="place" value="all" checked /><span>All</span></label
               >
-              <label><input type="radio" name="place" value="map" /><span>On the map</span></label>
+              <label
+                ><input type="radio" name="place" value="active" /><span>Active</span></label
+              >
+              <label><input type="radio" name="place" value="map" /><span>On the Map</span></label>
               <label
                 ><input type="radio" name="place" value="library" /><span
                   >Library only</span
@@ -42,7 +45,7 @@
             type="button"
             class="manage"
             data-manage
-            title="Open Ori's song list, to tag, group or put many songs on the map at once"
+            title="Open Ori's song list, to tag, group or put many songs on the Map at once"
             hidden
           >
             Manage songs
@@ -55,12 +58,13 @@
         <button type="button" data-retry>Try again</button>
       </div>
 
-      <!-- How the filling in of tempo, length and tracks stands, from Ori's
-           home.fill read. Hidden when there is nothing to say. Learn them asks
-           Ori to show Ori's own question; the page holds none of its words. -->
+      <!-- How reading song details (tempo, length and tracks) stands, from
+           Ori's home.fill read. Hidden when there is nothing to say. Read song
+           details asks Ori to show Ori's own question; the page holds none of
+           its words. -->
       <div class="fill" data-fill hidden>
         <p data-fill-text role="status"></p>
-        <button type="button" class="fill-ask" data-fill-ask hidden>Learn them</button>
+        <button type="button" class="fill-ask" data-fill-ask hidden>Read song details</button>
       </div>
 
       <p class="status" data-status role="status">Loading songs…</p>

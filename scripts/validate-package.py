@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 PLUGIN_ID = "music-project-management"
-PLUGIN_VERSION = "0.16.1"
+PLUGIN_VERSION = "0.17.0"
 ICON_SHA256 = "891e495e3665af6702807bc0c0f38a0ae59daa88f1cddc65c362714041d84fe5"
 # Each byte is paid again on every call of Ori's 24,000-token arrangement turn,
 # so this moves only when a section needs it (the reading's judgement, 8,200).
